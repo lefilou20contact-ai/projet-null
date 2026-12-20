@@ -1,0 +1,9 @@
+id = "penguin_backrooms"
+name = "PROJECT: NULL - Backrooms Content"
+version = "0.1.0"
+description = "Blocs et objets visuels du magasin abandonné et du Niveau 0 pour Horizon 26.3."
+authors = ["LeFilou20Studio"]
+license = "CC0-1.0"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
