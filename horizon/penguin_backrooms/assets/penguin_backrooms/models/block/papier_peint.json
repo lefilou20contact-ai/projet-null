@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "penguin_backrooms:block/papier_peint"
+  }
+}
