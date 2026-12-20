@@ -1,0 +1,44 @@
+name: Horizon Rust WASM mod
+
+on:
+  push:
+    paths:
+      - "horizon/**"
+      - ".github/workflows/horizon.yml"
+  pull_request:
+    paths:
+      - "horizon/**"
+      - ".github/workflows/horizon.yml"
+  workflow_dispatch:
+
+jobs:
+  build-horizon:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-horizon-mod
+        run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+      - name: Generate the Horizon WASM project
+        run: |
+          cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --name "PROJECT: NULL - Backrooms"
+      - name: Add content and Rust hooks
+        run: |
+          cp -R horizon/penguin_backrooms/assets "$RUNNER_TEMP/penguin_backrooms/"
+          cp -R horizon/penguin_backrooms/data "$RUNNER_TEMP/penguin_backrooms/"
+          cp horizon/rust/src/lib.rs "$RUNNER_TEMP/penguin_backrooms/src/lib.rs"
+      - name: Build and validate sandboxed Rust mod
+        run: |
+          cd "$RUNNER_TEMP/penguin_backrooms"
+          cargo horizon-mod build --wasm
+          cargo horizon-mod check target/horizon-mod/penguin_backrooms.hmod
+          mkdir -p "$GITHUB_WORKSPACE/dist/horizon"
+          cp target/horizon-mod/penguin_backrooms.hmod "$GITHUB_WORKSPACE/dist/horizon/"
+      - name: Upload Horizon Rust package
+        uses: actions/upload-artifact@v7
+        with:
+          name: project-null-horizon-rust-hmod
+          path: dist/horizon/penguin_backrooms.hmod
+          if-no-files-found: error
