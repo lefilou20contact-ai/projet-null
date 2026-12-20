@@ -18,6 +18,10 @@ on:
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
+concurrency:
+  group: project-null-fabric-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
