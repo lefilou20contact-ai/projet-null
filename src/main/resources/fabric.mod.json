@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "project_null",
+  "version": "${version}",
+  "name": "PROJECT: NULL — Backrooms",
+  "description": "A mysterious horror experience built around a generated store, liminal corridors and the penguin presence.",
+  "authors": ["LeFilou20Studio"],
+  "contact": {
+    "sources": "https://github.com/lefilou20contact-ai/projet-null"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.filou.projectnull.ProjectNull"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.165.0+26.3"
+  }
+}
