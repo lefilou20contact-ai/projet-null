@@ -1,0 +1,121 @@
+name: Runtime tests in cloud VMs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/runtime-tests.yml"
+      - "src/**"
+      - "horizon/**"
+      - "android-companion/**"
+      - "build.gradle"
+      - "gradle.properties"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fabric-server:
+    name: Launch Minecraft 26.3 Fabric server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download latest successful Fabric artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          test -n "$run_id"
+          mkdir -p downloads/fabric
+          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name Artifacts --dir downloads/fabric
+          test -f downloads/fabric/penguin-backrooms-0.1.0.jar
+      - name: Stage mod for server
+        run: |
+          mkdir -p run/mods
+          cp downloads/fabric/penguin-backrooms-0.1.0.jar run/mods/
+      - name: Boot real Fabric server and wait for world load
+        uses: headlesshq/mc-server-test@1.1.1
+        with:
+          mc: "26.3"
+          modloader: fabric
+          java: "25"
+          fabric-api: "0.169.4"
+
+  android-emulator:
+    name: Install and launch Android companion
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download latest successful Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow android-companion.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          test -n "$run_id"
+          mkdir -p downloads/android
+          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name project-null-companion-debug-apk --dir downloads/android
+          test -f downloads/android/app-debug.apk
+      - name: Boot emulator, install APK and launch app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r downloads/android/app-debug.apk
+            adb shell am start -n com.filou.projectnull/.MainActivity
+            sleep 10
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -q "com.filou.projectnull"
+
+  horizon-package:
+    name: Validate Horizon Rust WASM package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download latest successful Horizon artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow horizon.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          test -n "$run_id"
+          mkdir -p downloads/horizon
+          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name project-null-horizon-rust-hmod --dir downloads/horizon
+          test -f downloads/horizon/penguin_backrooms.hmod
+      - name: Validate archive, manifest, assets and WASM checksum
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, tomllib, zipfile
+          package = pathlib.Path("downloads/horizon/penguin_backrooms.hmod")
+          with zipfile.ZipFile(package) as z:
+              bad = z.testzip()
+              assert bad is None, f"Corrupt ZIP member: {bad}"
+              names = z.namelist()
+              assert "horizon-mod.toml" in names
+              assert "mod.wasm" in names
+              manifest = tomllib.loads(z.read("horizon-mod.toml").decode())
+              wasm = z.read("mod.wasm")
+              expected = manifest["wasm"]["sha512"]
+              actual = hashlib.sha512(wasm).hexdigest()
+              assert actual == expected, "WASM SHA-512 does not match manifest"
+              assert wasm[:4] == bytes.fromhex("0061736d"), "Invalid WebAssembly magic"
+              json_files = [n for n in names if n.endswith(".json")]
+              for name in json_files:
+                  json.loads(z.read(name))
+              png_files = [n for n in names if n.endswith(".png")]
+              for name in png_files:
+                  assert z.read(name).startswith(bytes.fromhex("89504e470d0a1a0a")), f"Invalid PNG: {name}"
+              assert manifest["id"] == "penguin_backrooms"
+              assert manifest["api"] == "0.2"
+              print(f"PASS: {len(names)} files, {len(json_files)} JSON, {len(png_files)} PNG")
+              print(f"PASS: {len(wasm)}-byte WASM; SHA-512 matches manifest")
+          PY
