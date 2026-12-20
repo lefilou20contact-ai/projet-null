@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:glowstone",
+  "properties": {
+    "hardness": 0.3,
+    "sounds": "minecraft:metal",
+    "light": 15
+  }
+}
