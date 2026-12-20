@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:yellow_concrete",
+  "properties": {
+    "hardness": 1,
+    "sounds": "minecraft:wood"
+  }
+}
