@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:light_gray_concrete",
+  "properties": {
+    "hardness": 0.5,
+    "sounds": "minecraft:wool"
+  }
+}
