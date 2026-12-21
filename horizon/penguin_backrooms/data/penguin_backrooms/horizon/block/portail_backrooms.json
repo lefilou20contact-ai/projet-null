@@ -2,7 +2,7 @@
   "template": "minecraft:obsidian",
   "properties": {
     "hardness": -1,
-    "sounds": "minecraft:metal"
+    "sounds": "minecraft:obsidian"
   },
   "item": false
 }
