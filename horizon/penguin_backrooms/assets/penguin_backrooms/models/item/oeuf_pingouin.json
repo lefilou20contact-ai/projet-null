@@ -1,1 +1,1 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"penguin_backrooms:item/oeuf_pingouin"}}
+{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/turtle_egg"}}
