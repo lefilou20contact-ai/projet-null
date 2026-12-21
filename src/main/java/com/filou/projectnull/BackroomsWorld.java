@@ -25,7 +25,7 @@ public final class BackroomsWorld {
 
     public static void onServerStarted(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        BlockPos spawn = level.getLevelData().getSpawnPos();
+        BlockPos spawn = server.getWorldData().overworldData().getSpawnPos();
         BlockPos origin = spawn.offset(20, 0, 20);
         BlockPos marker = origin.below();
         if (level.getBlockState(marker).is(Blocks.LODESTONE)) {
