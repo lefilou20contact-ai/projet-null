@@ -13,6 +13,10 @@ on:
       - ".github/workflows/horizon.yml"
   workflow_dispatch:
 
+concurrency:
+  group: horizon-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
