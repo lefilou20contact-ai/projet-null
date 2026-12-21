@@ -5,9 +5,13 @@ use std::{collections::HashMap, sync::{Mutex, atomic::{AtomicBool, AtomicU8, Ord
 use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 
 use mod_api::{
-    self, ClientHost, ClientTickPostEvent, Flow, Hooks, KeyConflictContext,
-    KeyRegistration, MouseScrollingEvent, PlayerLoggedInEvent, RegistrationContext,
-    Registrar, ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier, Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent, ScreenWidgetClickEvent, ClientHost, ClientTickPreEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEventundefined
+    self, ClientHost, ClientTickPostEvent, ClientTickPreEvent, Flow, Hooks, KeyConflictContext,
+    KeyRegistration, MouseScrollingEvent, PlayerLoggedInEvent, RegistrationContext, Registrar,
+    ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier,
+    Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent,
+    ScreenWidgetClickEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
+    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
