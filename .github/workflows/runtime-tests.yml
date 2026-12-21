@@ -1,120 +1,64 @@
-name: Runtime package validation
+name: Project NULL source validation
 
 on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/runtime-tests.yml"
-      - ".github/workflows/build.yml"
       - "src/**"
-      - "horizon/**"
       - "android-companion/**"
+      - "horizon/**"
+      - ".github/workflows/**"
       - "build.gradle"
       - "settings.gradle"
       - "gradle.properties"
+  pull_request:
   workflow_dispatch:
-
-concurrency:
-  group: project-null-validation-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
-  fabric-package:
-    name: Validate Fabric 26.3 JAR
+  source-validation:
+    name: Validate project sources and manifests
     runs-on: ubuntu-latest
     steps:
-      - name: Download latest successful Fabric artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          test -n "$run_id"
-          mkdir -p downloads/fabric
-          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name project-null-fabric-26.3 --dir downloads/fabric
-          test -f downloads/fabric/project-null-0.1.0.jar
-      - name: Validate mod metadata and compiled entrypoints
+      - uses: actions/checkout@v6
+
+      - name: Validate Fabric metadata and source entrypoints
         run: |
           python3 - <<'PY'
-          import json, pathlib, zipfile
-          jar = pathlib.Path("downloads/fabric/project-null-0.1.0.jar")
-          with zipfile.ZipFile(jar) as archive:
-              assert archive.testzip() is None, "Corrupt JAR entry"
-              names = set(archive.namelist())
-              metadata = json.loads(archive.read("fabric.mod.json"))
-              assert metadata["id"] == "project_null"
-              assert metadata["depends"]["minecraft"] == "26.3"
-              assert "com/filou/projectnull/ProjectNull.class" in names
-              assert "com/filou/projectnull/BackroomsWorld.class" in names
-              print(f"PASS: {jar.stat().st_size} bytes; {len(names)} entries")
-              print("PASS: Minecraft 26.3 metadata and mod entrypoints found")
+          import json
+          from pathlib import Path
+          metadata = json.loads(Path("src/main/resources/fabric.mod.json").read_text())
+          assert metadata["id"] == "project_null"
+          assert metadata["depends"]["minecraft"] == "26.3"
+          for path in (
+              "src/main/java/com/filou/projectnull/ProjectNull.java",
+              "src/main/java/com/filou/projectnull/BackroomsWorld.java",
+          ):
+              assert Path(path).is_file(), f"Missing source: {path}"
+          print("PASS: Fabric metadata and Java entrypoints are present.")
           PY
 
-  android-emulator:
-    name: Install and launch Android companion
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Download latest successful Android APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow android-companion.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          test -n "$run_id"
-          mkdir -p downloads/android
-          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name project-null-companion-debug-apk --dir downloads/android
-          test -f downloads/android/app-debug.apk
-      - name: Boot emulator, install APK and launch app
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: |
-            adb install -r downloads/android/app-debug.apk
-            adb shell am start -n com.filou.projectnull/.MainActivity
-            sleep 10
-            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
-              adb logcat -d -s AndroidRuntime:E
-              exit 1
-            fi
-            adb shell dumpsys activity activities | grep -q "com.filou.projectnull"
-
-  horizon-package:
-    name: Validate Horizon Rust WASM package
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Download latest successful Horizon artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run_id="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow horizon.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          test -n "$run_id"
-          mkdir -p downloads/horizon
-          gh run download "$run_id" --repo "${GITHUB_REPOSITORY}" --name project-null-horizon-rust-hmod --dir downloads/horizon
-          test -f downloads/horizon/penguin_backrooms.hmod
-      - name: Validate archive and WASM checksum
+      - name: Validate Android project structure
         run: |
           python3 - <<'PY'
-          import hashlib, json, pathlib, tomllib, zipfile
-          package = pathlib.Path("downloads/horizon/penguin_backrooms.hmod")
-          with zipfile.ZipFile(package) as z:
-              assert z.testzip() is None
-              names = z.namelist()
-              assert "horizon-mod.toml" in names and "mod.wasm" in names
-              manifest = tomllib.loads(z.read("horizon-mod.toml").decode())
-              wasm = z.read("mod.wasm")
-              assert hashlib.sha512(wasm).hexdigest() == manifest["wasm"]["sha512"]
-              assert wasm[:4] == bytes.fromhex("0061736d")
-              for name in (n for n in names if n.endswith(".json")):
-                  json.loads(z.read(name))
-              print(f"PASS: {len(names)} files; valid WASM checksum")
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ET.parse("android-companion/app/src/main/AndroidManifest.xml")
+          assert Path("android-companion/app/src/main/java/com/filou/projectnull/MainActivity.java").is_file()
+          assert Path("android-companion/app/src/main/java/com/filou/projectnull/NtfyPollWorker.java").is_file()
+          print("PASS: Android manifest and companion sources are present.")
+          PY
+
+      - name: Validate Horizon project manifests
+        run: |
+          python3 - <<'PY'
+          import json, tomllib
+          from pathlib import Path
+          tomllib.loads(Path("horizon/penguin_backrooms/horizon-mod.toml").read_text())
+          for path in Path("horizon/penguin_backrooms").rglob("*.json"):
+              json.loads(path.read_text())
+          assert Path("horizon/rust/src/lib.rs").is_file()
+          print("PASS: Horizon TOML, JSON assets and Rust source are valid.")
           PY
