@@ -27,15 +27,28 @@ public final class BackroomsWorld {
         ServerLevel level = server.overworld();
         BlockPos spawn = server.getWorldData().overworldData().getSpawnPos();
         BlockPos origin = spawn.offset(20, 0, 20);
+        if (!generate(level, origin, false)) {
+            ProjectNull.LOGGER.info("Le complexe PROJECT: NULL existe déjà ou la zone n'est pas disponible.");
+        }
+    }
+
+    /** Generates the test complex at a chosen position. Existing blocks are not overwritten. */
+    public static boolean generate(ServerLevel level, BlockPos origin, boolean force) {
         BlockPos marker = origin.below();
-        if (level.getBlockState(marker).is(Blocks.LODESTONE)) {
-            ProjectNull.LOGGER.info("Le complexe PROJECT: NULL existe déjà dans ce monde.");
-            return;
+        if (!force && level.getBlockState(marker).is(Blocks.LODESTONE)) return false;
+        // Refuse to overwrite a populated area: require a clear 15 x 6 x 12 volume.
+        if (!force) {
+            for (int x = -7; x <= 7; x++) for (int y = 0; y <= 5; y++)
+                for (int z = -5; z <= 6; z++) {
+                    BlockState state = level.getBlockState(origin.offset(x, y, z));
+                    if (!state.isAir()) return false;
+                }
         }
         ProjectNull.LOGGER.info("Génération du magasin liminal PROJECT: NULL à {}", origin);
         buildStore(level, origin);
         buildBackrooms(level, origin.offset(0, 0, 7));
         level.setBlockAndUpdate(marker, Blocks.LODESTONE.defaultBlockState());
+        return true;
     }
 
     private static void buildStore(ServerLevel level, BlockPos o) {
