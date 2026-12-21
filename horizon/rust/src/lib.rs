@@ -173,7 +173,6 @@ fn add_block(host:&dyn ServerHost,palette:&mut Vec<BlockState>,indices:&mut Hash
 
 fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->Result<u64,String>{
     let level=host.level(dimension).ok_or_else(||"Dimension unavailable.".to_owned())?;
-    let air_id=Identifier::parse("minecraft:air").map_err(|_|"Invalid air id".to_owned())?;
     let air=host.block_state_id("minecraft:air").ok_or_else(||"Air block unavailable.".to_owned())?;
     for x in -8..=8 { for y in 0..=6 { for z in -6..=60 {
         if level.block_state(&*host,[origin[0]+x,origin[1]+y,origin[2]+z]).is_some_and(|s|s!=air) {
@@ -420,11 +419,10 @@ impl Hooks for ProjectNull {
 
     /// First entry onto the custom Backrooms carpet triggers a restrained horror cue once per player.
     fn player_move(&self, host: &mut dyn ServerHost, event: &mut PlayerMoveEvent) -> Flow {
-        let Some(level)=host.level(event.dimension) else { return Flow::Continue; };
-        let carpet_id=match Identifier::parse("penguin_backrooms:moquette_humide") {
-            Ok(_)=>host.block_state_id("penguin_backrooms:moquette_humide"),
-            Err(_)=>None,
-        };
+        let Some(player_ref)=host.player(event.player) else { return Flow::Continue; };
+        let Some(dimension)=player_ref.dimension(host).map(|d| d.to_string()) else { return Flow::Continue; };
+        let Some(level)=host.level(&dimension) else { return Flow::Continue; };
+        let carpet_id=host.block_state_id("penguin_backrooms:moquette_humide");
         let Some(carpet)=carpet_id else { return Flow::Continue; };
         let floor_pos=|p:[f64;3]| [p[0].floor() as i32,(p[1].floor() as i32)-1,p[2].floor() as i32];
         let old=level.block_state(&*host,floor_pos(event.from));
