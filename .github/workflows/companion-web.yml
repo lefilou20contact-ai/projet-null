@@ -1,0 +1,30 @@
+name: PROJECT NULL companion web validation
+on:
+  push:
+    branches: [main]
+    paths: ['companion/web/**', '.github/workflows/companion-web.yml']
+  pull_request:
+    paths: ['companion/web/**', '.github/workflows/companion-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate PWA assets
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          root = pathlib.Path("companion/web")
+          manifest = json.loads((root / "manifest.webmanifest").read_text())
+          assert manifest["name"] == "PROJECT: NULL Companion"
+          for name in ("index.html", "style.css", "app.js", "sw.js"):
+              assert (root / name).is_file()
+          html = (root / "index.html").read_text()
+          js = (root / "app.js").read_text()
+          assert 'serviceWorker' in html
+          assert 'Serveur compagnon non encore intégré' in js
+          print("PWA assets present; UI correctly reports transport as not implemented.")
+          PY
