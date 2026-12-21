@@ -24,12 +24,9 @@ public final class BackroomsWorld {
     private BackroomsWorld() {}
 
     public static void onServerStarted(MinecraftServer server) {
-        ServerLevel level = server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
-        BlockPos origin = spawn.offset(20, 0, 20);
-        if (!generate(level, origin, false)) {
-            ProjectNull.LOGGER.info("Le complexe PROJECT: NULL existe déjà ou la zone n'est pas disponible.");
-        }
+        // Generation is explicit through /projectnull generate so existing worlds
+        // are never modified automatically on server startup.
+        ProjectNull.LOGGER.info("PROJECT: NULL prêt. Utilise /projectnull generate dans une zone dégagée.");
     }
 
     /** Generates the test complex at a chosen position. Existing blocks are not overwritten. */
