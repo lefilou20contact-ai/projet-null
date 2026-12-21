@@ -30,7 +30,8 @@ jobs:
         run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
 
       - name: Create WASM scaffold
-        run: cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --name "PROJECT: NULL - Backrooms"
+        run: |
+          cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --name "PROJECT: NULL - Backrooms"
 
       - name: Copy project files
         run: |
