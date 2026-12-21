@@ -1,8 +1,9 @@
-name: Build PROJECT NULL for Horizon
+name: Horizon build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
     paths:
       - "horizon/**"
       - ".github/workflows/horizon.yml"
@@ -16,9 +17,8 @@ permissions:
   contents: read
 
 jobs:
-  build-horizon:
-    name: Build and check Horizon WASM package
-    runs-on: ubuntu-24.04
+  build:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -26,13 +26,13 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install cargo-horizon-mod
+      - name: Install Horizon mod tool
         run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
 
-      - name: Generate the pinned Horizon WASM scaffold
+      - name: Create WASM scaffold
         run: cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --name "PROJECT: NULL - Backrooms"
 
-      - name: Overlay the maintained mod manifest, assets, data and Rust hook
+      - name: Copy project files
         run: |
           set -eux
           cp horizon/penguin_backrooms/horizon-mod.toml "$RUNNER_TEMP/penguin_backrooms/horizon-mod.toml"
@@ -41,7 +41,7 @@ jobs:
           cp -R horizon/penguin_backrooms/data "$RUNNER_TEMP/penguin_backrooms/data"
           cp horizon/rust/src/lib.rs "$RUNNER_TEMP/penguin_backrooms/src/lib.rs"
 
-      - name: Validate source JSON and manifest
+      - name: Validate source files
         run: |
           python3 - <<'PY'
           import json, pathlib, tomllib
@@ -50,27 +50,28 @@ jobs:
           assert manifest["id"] == "penguin_backrooms"
           assert manifest["api"] == "0.2"
           assert "registries" in manifest["capabilities"]
-          for path in (root / "assets").rglob("*.json"):
-              json.loads(path.read_text())
-          for path in (root / "data").rglob("*.json"):
-              json.loads(path.read_text())
-          print("Horizon manifest and JSON files are valid.")
+          for folder in ("assets", "data"):
+              for path in (root / folder).rglob("*.json"):
+                  json.loads(path.read_text())
+          print("Horizon source files: OK")
           PY
 
-      - name: Build WebAssembly package
-        run: cargo horizon-mod build --wasm
-        working-directory: $RUNNER_TEMP/penguin_backrooms
+      - name: Build WASM package
+        run: |
+          cd "$RUNNER_TEMP/penguin_backrooms"
+          cargo horizon-mod build --wasm
 
-      - name: Check packaged mod
-        run: cargo horizon-mod check target/horizon-mod/penguin_backrooms.hmod
-        working-directory: $RUNNER_TEMP/penguin_backrooms
+      - name: Validate HMOD package
+        run: |
+          cd "$RUNNER_TEMP/penguin_backrooms"
+          cargo horizon-mod check target/horizon-mod/penguin_backrooms.hmod
 
-      - name: Stage artifact
+      - name: Prepare artifact
         run: |
           mkdir -p dist/horizon
           cp "$RUNNER_TEMP/penguin_backrooms/target/horizon-mod/penguin_backrooms.hmod" dist/horizon/
 
-      - name: Upload Horizon package
+      - name: Upload HMOD
         uses: actions/upload-artifact@v7
         with:
           name: project-null-horizon-26.3
