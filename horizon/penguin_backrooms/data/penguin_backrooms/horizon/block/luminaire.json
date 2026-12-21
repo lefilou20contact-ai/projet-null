@@ -2,7 +2,7 @@
   "template": "minecraft:glowstone",
   "properties": {
     "hardness": 0.3,
-    "sounds": "minecraft:metal",
+    "sounds": "minecraft:iron_block",
     "light": 15
   }
 }
