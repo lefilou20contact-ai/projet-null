@@ -155,26 +155,34 @@ fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->R
     }}}
     let mut palette=Vec::new(); let mut indices=HashMap::new(); let mut runs=Vec::with_capacity(6000);
     for x in -7i32..=7 { for z in -5i32..=5 {
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1],origin[2]+z],"minecraft:smooth_stone")?;
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+5,origin[2]+z],"minecraft:smooth_stone")?;
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1],origin[2]+z],"penguin_backrooms:moquette_humide")?;
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+5,origin[2]+z],"penguin_backrooms:moquette_humide")?;
         for y in 1..=4 { if x.abs()==7 || z.abs()==5 {
             let doorway=x==0 && (z==-5 || z==5) && y<=2;
-            if !doorway { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+y,origin[2]+z],"minecraft:yellow_wool")?; }
+            if !doorway { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+y,origin[2]+z],"penguin_backrooms:papier_peint")?; }
         }}
     }}
-    for x in [-5,0,5] { for z in [-3,3] { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+4,origin[2]+z],"minecraft:sea_lantern")?; }}
-    for z in [-2,0,2] { for x in [-4,-3,3,4] { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]+z],"minecraft:dark_oak_planks")?; }}
-    for x in -2..=2 { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]-3],"minecraft:oak_planks")?; }
+    for x in [-5,0,5] { for z in [-3,3] { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+4,origin[2]+z],"penguin_backrooms:luminaire")?; }}
+    // Portal frame: a visual threshold, not a forced dimension teleport.
+    for y in 1..=3 {
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]-1,origin[1]+y,origin[2]+6],"penguin_backrooms:portail_backrooms")?;
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+1,origin[1]+y,origin[2]+6],"penguin_backrooms:portail_backrooms")?;
+    }
+    for x in -1..=1 {
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+3,origin[2]+6],"penguin_backrooms:portail_backrooms")?;
+    }
+    for z in [-2,0,2] { for x in [-4,-3,3,4] { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]+z],"penguin_backrooms:papier_peint_sombre")?; }}
+    for x in -2..=2 { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]-3],"penguin_backrooms:beton_magasin")?; }
     for room in 0..6 { let shift=if room%2==0{-5}else{1}; let base=7+room*8;
         for x in 0..11 { for z in 0..9 {
             let wx=origin[0]+shift+x; let wz=origin[2]+base+z;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1],wz],"minecraft:gray_concrete")?;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+1,wz],"minecraft:yellow_wool")?;
+            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1],wz],"penguin_backrooms:beton_magasin")?;
+            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+1,wz],"penguin_backrooms:papier_peint")?;
             for y in 2..=5 { let edge=x==0||x==10||z==0||z==8; let door=z==8&&(x==5||x==6)&&room<5&&y<=3;
-                if edge&&!door { add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+y,wz],"minecraft:yellow_wool")?; }
+                if edge&&!door { add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+y,wz],"penguin_backrooms:papier_peint")?; }
             }
         }}
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+shift+5,origin[1]+5,origin[2]+base+4],"minecraft:sea_lantern")?;
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+shift+5,origin[1]+5,origin[2]+base+4],"penguin_backrooms:luminaire")?;
     }
     let changed=host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})?;
     // Temporary visual proxy until Horizon exposes a custom penguin entity/model pipeline.
