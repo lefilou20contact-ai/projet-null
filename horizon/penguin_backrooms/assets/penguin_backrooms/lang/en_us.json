@@ -7,5 +7,12 @@
   "block.penguin_backrooms.beton_magasin": "Abandoned Store Concrete",
   "block.penguin_backrooms.portail_backrooms": "Backrooms Portal Frame",
   "item.penguin_backrooms.ticket_backrooms": "Backrooms Ticket",
-  "item.penguin_backrooms.oeuf_pingouin": "Cursed Penguin Egg"
+  "item.penguin_backrooms.oeuf_pingouin": "Cursed Penguin Egg",
+  "key.penguin_backrooms.zoom": "PROJECT: NULL Zoom",
+  "project_null.setting.zoom_level": "Starting zoom level",
+  "project_null.setting.zoom_level.tooltip": "Magnification applied while the zoom key is held.",
+  "project_null.setting.zoom_smooth": "Smooth zoom",
+  "project_null.setting.zoom_smooth.tooltip": "Gradually animates magnification changes.",
+  "project_null.setting.zoom_sensitivity": "Reduced zoom sensitivity",
+  "project_null.setting.zoom_sensitivity.tooltip": "Reduces camera turning speed while zoomed."
 }
