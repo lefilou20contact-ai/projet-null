@@ -2,6 +2,7 @@ import { WebSocketServer } from "ws";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import os from "node:os";
 import { createServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { readFile } from "node:fs/promises";
 
 const UI_PORT = Number(process.env.UI_PORT || 8766);
@@ -51,7 +52,18 @@ let game = null;
 let pairingExpires = Date.now() + 120_000;
 const MAX_COMPANIONS = 8;
 
-const wss = new WebSocketServer({ host: HOST, port: PORT, maxPayload: 16 * 1024 });
+const tlsCertPath = process.env.TLS_CERT_FILE;
+const tlsKeyPath = process.env.TLS_KEY_FILE;
+if (Boolean(tlsCertPath) !== Boolean(tlsKeyPath)) {
+  throw new Error("Set both TLS_CERT_FILE and TLS_KEY_FILE, or neither.");
+}
+const tlsEnabled = Boolean(tlsCertPath && tlsKeyPath);
+const relayHandler = (_req, res) => { res.writeHead(404); res.end(); };
+const relayServer = tlsEnabled
+  ? createHttpsServer({ cert: await readFile(tlsCertPath), key: await readFile(tlsKeyPath) }, relayHandler)
+  : createServer(relayHandler);
+const wss = new WebSocketServer({ server: relayServer, maxPayload: 16 * 1024 });
+relayServer.listen(PORT, HOST);
 const envelope = (type, payload = {}) => JSON.stringify({
   protocol: "project-null/1",
   type,
@@ -128,8 +140,9 @@ function lanAddresses() {
   return addresses;
 }
 console.log("\nPROJECT: NULL — Desktop Companion");
-console.log("Pairing endpoint (same trusted LAN):");
-for (const address of lanAddresses()) console.log(`  ws://${address}:${PORT}`);
+console.log(tlsEnabled ? "Secure WSS pairing endpoint:" : "Pairing endpoint (trusted LAN only):");
+for (const address of lanAddresses()) console.log(`  ${tlsEnabled ? "wss" : "ws"}://${address}:${PORT}`);
+if (tlsEnabled) console.log("TLS is enabled for the relay endpoint.");
 console.log(`Pairing code (valid 2 minutes, up to ${MAX_COMPANIONS} companion clients): ${pairingCode}`);
 console.log(`Game secret (keep private; configure only in the local mod): ${gameSecret}`);
 console.log("LAN traffic is not encrypted in this prototype. Stop with Ctrl+C.\n");
@@ -139,7 +152,7 @@ function shutdown() {
     send(client, "revoked", { reason: "Desktop session stopped." });
     client.close(1001, "Session stopped");
   }
-  wss.close(() => uiServer.close(() => process.exit(0)));
+  wss.close(() => relayServer.close(() => uiServer.close(() => process.exit(0))));
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
