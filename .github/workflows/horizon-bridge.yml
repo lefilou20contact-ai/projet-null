@@ -34,6 +34,10 @@ jobs:
           if "[native]" not in text:
               raise SystemExit("Native manifest section missing")
           text = text.replace("[native]\n", "[native]\nwebsocket = true\n", 1)
+          if "[dependencies]" not in text:
+              text += "\n[dependencies]\npenguin_backrooms = \"^0.1.0\"\n"
+          else:
+              text = text.replace("[dependencies]\n", "[dependencies]\npenguin_backrooms = \"^0.1.0\"\n", 1)
           manifest.write_text(text)
           PY
       - name: Format and test native bridge
