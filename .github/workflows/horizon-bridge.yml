@@ -1,0 +1,53 @@
+name: PROJECT NULL Horizon native companion bridge
+on:
+  push:
+    branches: [main]
+    paths: ['horizon/bridge/**', '.github/workflows/horizon-bridge.yml']
+  pull_request:
+    paths: ['horizon/bridge/**', '.github/workflows/horizon-bridge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: horizon-bridge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Horizon mod tool
+        run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+      - name: Create native Horizon scaffold
+        run: cargo horizon-mod new "$RUNNER_TEMP/project_null_bridge" --template native --horizon nightly-2026-12-20
+      - name: Add bridge source and explicit WebSocket permission
+        run: |
+          cp horizon/bridge/src/lib.rs "$RUNNER_TEMP/project_null_bridge/src/lib.rs"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          manifest = Path(os.environ["RUNNER_TEMP"]) / "project_null_bridge" / "horizon-mod.toml"
+          text = manifest.read_text()
+          if "[native]" not in text:
+              raise SystemExit("Native manifest section missing")
+          text = text.replace("[native]\n", "[native]\nwebsocket = true\n", 1)
+          manifest.write_text(text)
+          PY
+      - name: Format and test native bridge
+        working-directory: ${{ runner.temp }}/project_null_bridge
+        run: |
+          cargo fmt --all -- --check
+          cargo test --all-targets
+      - name: Build native Horizon package
+        working-directory: ${{ runner.temp }}/project_null_bridge
+        run: cargo horizon-mod build
+      - name: Upload native bridge package
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-null-horizon-native-bridge
+          path: ${{ runner.temp }}/project_null_bridge/target/horizon-mod/project_null_bridge.hmod
+          if-no-files-found: error
+          retention-days: 14
