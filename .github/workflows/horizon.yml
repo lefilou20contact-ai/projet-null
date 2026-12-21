@@ -70,6 +70,12 @@ jobs:
             cargo horizon-mod hooks "$query" --all || true
           done | tee "$GITHUB_WORKSPACE/dist/horizon/sdk-hook-discovery.txt"
 
+      - name: Format and test Rust port
+        run: |
+          cd "$RUNNER_TEMP/penguin_backrooms"
+          cargo fmt --all -- --check
+          cargo test --all-targets
+
       - name: Build WASM package
         run: |
           cd "$RUNNER_TEMP/penguin_backrooms"
