@@ -1,0 +1,20 @@
+{
+  "template": "minecraft:zombie",
+  "width": 0.55,
+  "height": 1.18,
+  "allowed_in_peaceful": false,
+  "attributes": {
+    "minecraft:max_health": 24.0,
+    "minecraft:movement_speed": 0.31,
+    "minecraft:attack_damage": 2.0
+  },
+  "sounds": {
+    "ambient": "minecraft:entity.warden.heartbeat",
+    "hurt": "minecraft:entity.warden.hurt",
+    "death": "minecraft:entity.warden.death",
+    "step": "minecraft:entity.warden.step",
+    "volume": 0.45,
+    "voice_pitch": 0.65,
+    "ambient_interval": 260
+  }
+}
