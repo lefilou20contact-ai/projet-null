@@ -7,7 +7,8 @@ use std::{
 };
 
 use mod_api::{
-    self, ClientHost, ClientTickPreEvent, ConfigPath, Hooks, Identifier,
+    self, ClientHost, ClientTickPreEvent, ConfigPath, Hooks, Identifier, Registrar, RegistrationContext,
+    ServerHost, EntityPart, Goal, GoalContext, GoalFlags, GoalRegistrar,
     WebSocketEvent, WebSocketMessage, WebsocketEventEvent,
 };
 
@@ -29,6 +30,56 @@ pub struct ProjectNullBridge {
     config_checked: AtomicBool,
     was_on_backrooms_carpet: AtomicBool,
     last_attempt: Mutex<Option<Instant>>,
+}
+
+
+struct PenguinPart;
+
+#[mod_api::horizon_part]
+impl EntityPart for PenguinPart {
+    fn register_goals(&self, goals: &mut GoalRegistrar<'_>) {
+        goals.add_goal(0, StalkPlayer::default());
+    }
+}
+
+/// A silent, persistent pursuit goal. The zombie template supplies target selection;
+/// this goal keeps the penguin moving and watching without a melee attack.
+#[derive(Default)]
+struct StalkPlayer;
+
+impl Goal for StalkPlayer {
+    fn flags(&self) -> GoalFlags {
+        GoalFlags::MOVE.union(GoalFlags::LOOK)
+    }
+
+    fn can_use(&mut self, cx: &mut GoalContext<'_>) -> bool {
+        cx.mob().target(cx.host()).is_some()
+    }
+
+    fn can_continue(&mut self, cx: &mut GoalContext<'_>) -> bool {
+        cx.mob().target(cx.host()).is_some()
+    }
+
+    fn tick(&mut self, cx: &mut GoalContext<'_>) {
+        if let Some(target) = cx.mob().target(cx.host()) {
+            if let Some(position) = target.entity().position(cx.host()) {
+                let _ = cx.move_to(position, 1.18);
+                cx.look_at([position[0], position[1] + 0.9, position[2]]);
+            }
+        }
+    }
+
+    fn stop(&mut self, cx: &mut GoalContext<'_>) {
+        cx.stop_navigation();
+    }
+
+    fn requires_update_every_tick(&self) -> bool {
+        true
+    }
+
+    fn name(&self) -> &'static str {
+        "ProjectNullStalk"
+    }
 }
 
 impl ProjectNullBridge {
@@ -105,6 +156,10 @@ impl ProjectNullBridge {
 
 #[mod_api::horizon_mod]
 impl Hooks for ProjectNullBridge {
+    fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
+        registrar.entity_part("penguin_backrooms:penguin", PenguinPart);
+    }
+
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent<'_>) {
         if !self.config_checked.swap(true, Ordering::AcqRel) {
             let loaded = Self::load_config(host);
