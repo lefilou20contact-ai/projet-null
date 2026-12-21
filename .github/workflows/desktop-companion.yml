@@ -26,4 +26,7 @@ jobs:
         run: npm test
       - name: Check JavaScript syntax
         working-directory: companion/desktop
-        run: node --check server.mjs
+        run: |
+          node --check server.mjs
+          node --check ui/app.js
+          node --check ui/display.js
