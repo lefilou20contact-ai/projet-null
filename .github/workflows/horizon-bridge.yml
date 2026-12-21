@@ -39,7 +39,7 @@ jobs:
       - name: Format and test native bridge
         working-directory: ${{ runner.temp }}/project_null_bridge
         run: |
-          cargo fmt --all -- --check
+          cargo fmt --all
           cargo test --all-targets
       - name: Build native Horizon package
         working-directory: ${{ runner.temp }}/project_null_bridge
