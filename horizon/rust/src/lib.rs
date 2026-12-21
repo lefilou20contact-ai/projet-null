@@ -7,7 +7,7 @@ use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 use mod_api::{
     self, ClientHost, ClientTickPostEvent, Flow, Hooks, KeyConflictContext,
     KeyRegistration, MouseScrollingEvent, PlayerLoggedInEvent, RegistrationContext,
-    Registrar, ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier, Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent, ScreenWidgetClickEvent, ClientHost, ClientTickPreEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Flow,
+    Registrar, ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier, Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent, ScreenWidgetClickEvent, ClientHost, ClientTickPreEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEventundefined
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -168,7 +168,7 @@ impl Hooks for ProjectNull {
 
     fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
         if event.screen.id=="title" {
-            let [width,_]=event.screen.rect;
+            let [_,_,width,_]=event.screen.rect;
             let x=(width/2.0-75.0).max(8.0);
             event.widgets.push(ScreenWidget::button(OPEN_MENU_WIDGET,Text::literal("PROJECT: NULL"),[x,8.0,150.0,22.0]));
         }
