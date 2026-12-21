@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lefilou20contact-ai.github.io/project-null/message.schema.json",
+  "title": "PROJECT NULL companion message",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "type",
+    "id",
+    "timestamp",
+    "payload"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "project-null/1"
+    },
+    "type": {
+      "enum": [
+        "hello",
+        "paired",
+        "pair_challenge",
+        "event",
+        "status",
+        "ack",
+        "ping",
+        "disconnect",
+        "revoked"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "enum": [
+            "ambient_shift",
+            "penguin_sighting",
+            "pursuit_started",
+            "pursuit_ended",
+            "level_transition",
+            "system_status"
+          ]
+        },
+        "intensity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9]{6,8}$"
+        },
+        "device_name": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 160
+        }
+      }
+    }
+  }
+}
