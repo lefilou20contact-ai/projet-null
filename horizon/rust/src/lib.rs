@@ -203,16 +203,16 @@ fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->R
     for room in 0..6 { let shift=if room%2==0{-5}else{1}; let base=7+room*8;
         for x in 0..11 { for z in 0..9 {
             let wx=origin[0]+shift+x; let wz=origin[2]+base+z;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1],wz],"penguin_backrooms:beton_magasin")?;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+1,wz],"penguin_backrooms:papier_peint")?;
-            for y in 2..=5 { let edge=x==0||x==10||z==0||z==8; let door=z==8&&(x==5||x==6)&&room<5&&y<=3;
+            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1],wz],"penguin_backrooms:moquette_humide")?;
+            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+5,wz],"penguin_backrooms:dalle_plafond")?;
+            for y in 1..=4 { let edge=x==0||x==10||z==0||z==8; let door=z==8&&(x==5||x==6)&&room<5&&y<=3;
                 if edge&&!door { add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+y,wz],"penguin_backrooms:papier_peint")?; }
             }
         }}
         add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+shift+5,origin[1]+5,origin[2]+base+4],"penguin_backrooms:luminaire")?;
     }
     let changed=host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})?;
-    // Temporary visual proxy until Horizon exposes a custom penguin entity/model pipeline.
+    // Spawn the custom living penguin after the rooms are placed.
     let _=spawn_penguin(host,dimension,[origin[0] as f64+0.5,origin[1] as f64+1.0,origin[2] as f64+11.5]);
     Ok(changed)
 }
