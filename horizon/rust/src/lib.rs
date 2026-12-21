@@ -1,12 +1,13 @@
 //! PROJECT: NULL — Horizon's sandboxed Rust/WASM mod.
 //! All effects remain inside the game and explicitly paired companion clients.
 
-use std::{collections::HashMap, sync::Mutex};
+use std::{collections::HashMap, sync::{Mutex, atomic::{AtomicBool, AtomicU8, Ordering}}};
+use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 
 use mod_api::{
     self, ClientHost, ClientTickPostEvent, Flow, Hooks, KeyConflictContext,
     KeyRegistration, MouseScrollingEvent, PlayerLoggedInEvent, RegistrationContext,
-    Registrar, ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier, Command, CommandSource, CommandInvocation,
+    Registrar, ServerHost, SettingSpec, Text, ZoomEvent, BlockEdit, BlockRun, BlockState, Identifier, Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent, ScreenWidgetClickEvent, ClientHost, ClientTickPreEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent, ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Flow,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -62,9 +63,41 @@ impl ZoomState {
     }
 }
 
+
+const MENU_SCREEN: &str = "project_null";
+const OPEN_MENU_WIDGET: &str = "project_null_open";
+const PAGE_MENU: u8 = 0;
+const PAGE_ARCHIVES: u8 = 1;
+const PAGE_SIGNAL: u8 = 2;
+
+struct NullMenu {
+    widgets: Widgets,
+    enter: WidgetId,
+    archives: WidgetId,
+    signal: WidgetId,
+    back: WidgetId,
+}
+
+impl NullMenu {
+    fn new(width: f32, page: u8) -> Self {
+        let x=(width/2.0-110.0).floor();
+        let mut widgets=Widgets::new();
+        let enter=widgets.add_button(Button::new([x,112.0,220.0,22.0],Text::literal("ENTRER DANS LE COMPLEXE")));
+        let archives=widgets.add_button(Button::new([x,140.0,220.0,22.0],Text::literal("ARCHIVES")));
+        let signal=widgets.add_button(Button::new([x,168.0,220.0,22.0],Text::literal("ÉTAT DU SIGNAL")));
+        let back_label=if page==PAGE_MENU {"FERMER"} else {"RETOUR"};
+        let back=widgets.add_button(Button::new([x,196.0,220.0,22.0],Text::literal(back_label)));
+        Self{widgets,enter,archives,signal,back}
+    }
+}
+
 #[derive(Default)]
 struct ProjectNull {
     zoom: Mutex<ZoomState>,
+    menu: Mutex<Option<NullMenu>>,
+    page: AtomicU8,
+    open_menu: AtomicBool,
+    menu_action: AtomicU8,
 }
 
 impl ProjectNull {
@@ -83,102 +116,18 @@ impl ProjectNull {
             .then(|| Self::zoom_settings(host));
         self.zoom.lock().unwrap_or_else(|e| e.into_inner()).follow_key(down, start);
     }
-}
 
-
-fn add_block(host: &dyn ServerHost, palette: &mut Vec<BlockState>, indices: &mut HashMap<String,u32>, runs: &mut Vec<BlockRun>, pos: [i32;3], id: &str) -> Result<(),String> {
-    let index = if let Some(i)=indices.get(id) { *i } else {
-        let ident=Identifier::parse(id).map_err(|_|format!("Invalid block id: {id}"))?;
-        let state=host.block_state_id(&ident).ok_or_else(||format!("Missing block: {id}"))?;
-        let i=palette.len() as u32; palette.push(state); indices.insert(id.to_owned(),i); i
-    };
-    runs.push(BlockRun{x:pos[0],y:pos[1],z:pos[2],height:1,surface:None,block:index,only:None});
-    Ok(())
-}
-
-fn generate_backrooms(host: &mut dyn ServerHost, dimension: &str, origin: [i32;3]) -> Result<u64,String> {
-    let level=host.level(dimension).ok_or_else(||"Dimension unavailable.".to_owned())?;
-    let air_id=Identifier::parse("minecraft:air").map_err(|_|"Invalid air id".to_owned())?;
-    let air=host.block_state_id(&air_id).ok_or_else(||"Air block unavailable.".to_owned())?;
-    let max_z=8+6*8+4;
-    for x in -8..=8 { for y in 0..=6 { for z in -6..=max_z {
-        if level.block_state(&*host,[origin[0]+x,origin[1]+y,origin[2]+z]).is_some_and(|s|s!=air) {
-            return Err("Zone occupied: nothing was changed. Choose a clear area.".into());
+    fn menu_input(&self, host: &dyn ClientHost, input: impl FnOnce(&mut Widgets) -> Outcome) -> Flow {
+        if host.mod_screen()!=Some(MENU_SCREEN) { return Flow::Continue; }
+        let mut guard=self.menu.lock().unwrap_or_else(|e|e.into_inner());
+        let Some(screen)=guard.as_mut() else { return Flow::Continue; };
+        let outcome=input(&mut screen.widgets);
+        if let Outcome::Pressed(id)=outcome {
+            let action=if id==screen.enter {1} else if id==screen.archives {2} else if id==screen.signal {3} else if id==screen.back {4} else {0};
+            if action!=0 { self.menu_action.store(action,Ordering::Relaxed); }
         }
-    }}}
-    let mut palette=Vec::new(); let mut indices=HashMap::new(); let mut runs=Vec::with_capacity(6000);
-    for x in -7..=7 { for z in -5..=5 {
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1],origin[2]+z],"minecraft:smooth_stone")?;
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+5,origin[2]+z],"minecraft:smooth_stone")?;
-        for y in 1..=4 {
-            if x.abs()==7 || z.abs()==5 {
-                let doorway=x==0 && (z==-5 || z==5) && y<=2;
-                if !doorway { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+y,origin[2]+z],"minecraft:yellow_wool")?; }
-            }
-        }
-    }}
-    for x in [-5,0,5] { for z in [-3,3] {
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+4,origin[2]+z],"minecraft:sea_lantern")?;
-    }}
-    for z in [-2,0,2] { for x in [-4,-3,3,4] {
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]+z],"minecraft:dark_oak_planks")?;
-    }}
-    for x in -2..=2 { add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+1,origin[2]-3],"minecraft:oak_planks")?; }
-    for room in 0..6 {
-        let shift_x=if room%2==0 {-5} else {1}; let base_z=7+room*8;
-        for x in 0..11 { for z in 0..9 {
-            let wx=origin[0]+shift_x+x; let wz=origin[2]+base_z+z;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1],wz],"minecraft:gray_concrete")?;
-            add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+1,wz],"minecraft:yellow_wool")?;
-            for y in 2..=5 {
-                let edge=x==0 || x==10 || z==0 || z==8;
-                let door=z==8 && (x==5 || x==6) && room<5 && y<=3;
-                if edge && !door { add_block(host,&mut palette,&mut indices,&mut runs,[wx,origin[1]+y,wz],"minecraft:yellow_wool")?; }
-            }
-        }}
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+shift_x+5,origin[1]+5,origin[2]+base_z+4],"minecraft:sea_lantern")?;
+        if outcome.handled(){Flow::Cancel}else{Flow::Continue}
     }
-    host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})
-}
-
-fn run_player_command(host: &mut dyn ServerHost, player: mod_api::PlayerRef, raw: &str) -> Flow {
-    let mut words=raw.split_whitespace();
-    if words.next()!=Some("projectnull") { return Flow::Continue; }
-    let sub=words.next().unwrap_or("help");
-    let line=match sub {
-        "help"=>"PROJECT: NULL // /projectnull status | /projectnull ping | /projectnull generate".to_owned(),
-        "status"=>"PROJECT: NULL alpha // Horizon 26.3 // génération explicite // compagnon en cours de portage".to_owned(),
-        "ping"=>"PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned(),
-        "generate"=>{
-            let Some(dimension)=player.dimension(host).map(|d|d.to_string()) else { let _=player.tell(host,Text::literal("Dimension indisponible.")); return Flow::Cancel; };
-            let Some(pos)=player.entity().position(host) else { let _=player.tell(host,Text::literal("Position indisponible.")); return Flow::Cancel; };
-            let origin=[pos[0].floor() as i32+8,pos[1].floor() as i32,pos[2].floor() as i32+8];
-            match generate_backrooms(host,&dimension,origin) { Ok(n)=>format!("PROJECT: NULL // complexe généré : {n} blocs."),Err(e)=>format!("Génération refusée : {e}") }
-        },
-        _=>"Sous-commande inconnue. Utilise /projectnull help.".to_owned()
-    };
-    let _=player.tell(host,Text::literal(line)); Flow::Cancel
-}
-
-fn run_console_command(host: &mut dyn ServerHost, source: &CommandSource, invocation: &CommandInvocation) -> bool {
-    if invocation.literals.first().map(String::as_str)!=Some("projectnull") { return false; }
-    let sub=invocation.literals.get(1).map(String::as_str).unwrap_or("help");
-    let line=match sub {
-        "help"=>"PROJECT: NULL // /projectnull status | /projectnull ping | /projectnull generate".to_owned(),
-        "status"=>"PROJECT: NULL alpha // Horizon 26.3 // génération explicite // compagnon en cours de portage".to_owned(),
-        "ping"=>"PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned(),
-        "generate"=>match source {
-            CommandSource::Player{player,..}=>{
-                let Some(dimension)=player.dimension(host).map(|d|d.to_string()) else { let _=host.commands().feedback(Text::literal("Dimension indisponible.")); return true; };
-                let Some(pos)=player.entity().position(host) else { let _=host.commands().feedback(Text::literal("Position indisponible.")); return true; };
-                let origin=[pos[0].floor() as i32+8,pos[1].floor() as i32,pos[2].floor() as i32+8];
-                match generate_backrooms(host,&dimension,origin) { Ok(n)=>format!("PROJECT: NULL // complexe généré : {n} blocs."),Err(e)=>format!("Génération refusée : {e}") }
-            },
-            _=>"Cette commande doit être lancée par un joueur dans un monde.".to_owned()
-        },
-        _=>"Sous-commande inconnue. Utilise /projectnull help.".to_owned()
-    };
-    let _=host.commands().feedback(Text::literal(line)); true
 }
 
 #[mod_api::horizon_mod]
@@ -215,6 +164,99 @@ impl Hooks for ProjectNull {
     fn run_mod_command(&self, host: &mut dyn ServerHost, event: &mut mod_api::RunModCommandEvent<'_>) -> Flow {
         if matches!(event.source, CommandSource::Player { .. }) { return Flow::Continue; }
         if run_console_command(host, event.source, event.command) { Flow::Cancel } else { Flow::Continue }
+    }
+
+    fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
+        if event.screen.id=="title" {
+            let [width,_]=event.screen.rect;
+            let x=(width/2.0-75.0).max(8.0);
+            event.widgets.push(ScreenWidget::button(OPEN_MENU_WIDGET,Text::literal("PROJECT: NULL"),[x,8.0,150.0,22.0]));
+        }
+    }
+
+    fn screen_widget_click(&self, _: &dyn ClientHost, event: &mut ScreenWidgetClickEvent<'_>) -> Option<bool> {
+        if event.id==OPEN_MENU_WIDGET {
+            self.open_menu.store(true,Ordering::Relaxed);
+            Some(true)
+        } else { None }
+    }
+
+    fn input_key(&self, _: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
+        if event.action==KeyAction::Press && event.key=="key.keyboard.f8" {
+            self.open_menu.store(true,Ordering::Relaxed);
+        }
+    }
+
+    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
+        if self.open_menu.swap(false,Ordering::Relaxed) {
+            self.page.store(PAGE_MENU,Ordering::Relaxed);
+            *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None;
+            let _=host.mod_screen_open(MENU_SCREEN);
+        }
+        match self.menu_action.swap(0,Ordering::Relaxed) {
+            1 => {
+                let _=host.mod_screen_close(MENU_SCREEN);
+                let _=host.request_title(mod_api::TitleRequest::WorldList);
+                *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None;
+            }
+            2 => { self.page.store(PAGE_ARCHIVES,Ordering::Relaxed); *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None; }
+            3 => { self.page.store(PAGE_SIGNAL,Ordering::Relaxed); *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None; }
+            4 => {
+                if self.page.load(Ordering::Relaxed)!=PAGE_MENU {
+                    self.page.store(PAGE_MENU,Ordering::Relaxed);
+                    *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None;
+                } else {
+                    let _=host.mod_screen_close(MENU_SCREEN);
+                    *self.menu.lock().unwrap_or_else(|e|e.into_inner())=None;
+                }
+            }
+            _=>{}
+        }
+    }
+
+    fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        if host.mod_screen()!=Some(MENU_SCREEN) { return; }
+        let [width,height]=event.draw.size();
+        event.draw.fill([0.0,0.0,width,height],0xE8080B09);
+        event.draw.fill([width/2.0-150.0,30.0,300.0,190.0],0xF0121914);
+        event.draw.fill([width/2.0-150.0,30.0,300.0,2.0],0xFF71947A);
+        event.draw.text("PROJECT: NULL",[width/2.0-75.0,48.0],0xFFE4EAE2,false);
+        event.draw.text("ARCHIVE // SECTEUR 00",[width/2.0-82.0,68.0],0xFF8EAB95,false);
+        match self.page.load(Ordering::Relaxed) {
+            PAGE_ARCHIVES=>{
+                event.draw.text("ARCHIVES // DONNÉES RÉCUPÉRÉES",[width/2.0-112.0,91.0],0xFFCED8CE,false);
+                event.draw.text("DOSSIER 0001 : LE MAGASIN",[width/2.0-110.0,105.0],0xFF91A996,false);
+                event.draw.text("DOSSIER 0002 : PRÉSENCE NON IDENTIFIÉE",[width/2.0-110.0,119.0],0xFF91A996,false);
+            }
+            PAGE_SIGNAL=>{
+                event.draw.text("SIGNAL : INSTABLE",[width/2.0-64.0,91.0],0xFFFFC078,false);
+                event.draw.text("SOURCE : NON IDENTIFIÉE",[width/2.0-82.0,105.0],0xFF91A996,false);
+                event.draw.text("CONNEXION COMPAGNON : EN PORTAGE",[width/2.0-116.0,119.0],0xFF91A996,false);
+            }
+            _=>{
+                event.draw.text("SIGNAL INSTABLE — ACCÈS NON CERTIFIÉ",[width/2.0-118.0,91.0],0xFF91A996,false);
+            }
+        }
+        let mut guard=self.menu.lock().unwrap_or_else(|e|e.into_inner());
+        let screen=guard.get_or_insert_with(||NullMenu::new(width,self.page.load(Ordering::Relaxed)));
+        let _=screen.widgets.draw(&mut *event.draw,host,event.screen.mouse);
+    }
+
+    fn screen_mouse_button_pressed_pre(&self, host:&dyn ClientHost, event:&mut ScreenMouseButtonPressedPreEvent<'_>)->Flow {
+        let (at,button,modifiers)=(event.screen.mouse,event.button,event.modifiers);
+        self.menu_input(host,|w|w.mouse_pressed(host,at,button,modifiers))
+    }
+    fn screen_mouse_button_released_pre(&self,host:&dyn ClientHost,event:&mut ScreenMouseButtonReleasedPreEvent<'_>)->Flow {
+        let button=event.button; self.menu_input(host,|w|w.mouse_released(button))
+    }
+    fn screen_mouse_dragged_pre(&self,host:&dyn ClientHost,event:&mut ScreenMouseDraggedPreEvent<'_>)->Flow {
+        let (at,button)=(event.screen.mouse,event.button); self.menu_input(host,|w|w.mouse_dragged(host,at,button))
+    }
+    fn screen_key_pressed_pre(&self,host:&dyn ClientHost,event:&mut ScreenKeyPressedPreEvent<'_>)->Flow {
+        let (key,modifiers)=(event.key,event.modifiers); self.menu_input(host,|w|w.key_pressed(host,key,modifiers))
+    }
+    fn screen_char_typed_pre(&self,host:&dyn ClientHost,event:&mut ScreenCharTypedPreEvent<'_>)->Flow {
+        let c=event.c; self.menu_input(host,|w|w.char_typed(host,c))
     }
 
     /// The player receives the PROJECT: NULL signal when joining a world.
