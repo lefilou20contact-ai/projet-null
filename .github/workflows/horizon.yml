@@ -57,6 +57,15 @@ jobs:
           print("Horizon source files: OK")
           PY
 
+      - name: Discover pinned Horizon SDK hooks
+        run: |
+          cd "$RUNNER_TEMP/penguin_backrooms"
+          mkdir -p "$GITHUB_WORKSPACE/dist/horizon"
+          for query in "command registration" "world block placement" "entity goals AI" "client screen UI" "key mapping camera field of view" "client audio sound" "client render overlay"; do
+            echo "===== Horizon SDK hooks: $query ====="
+            cargo horizon-mod hooks "$query" --all || true
+          done | tee "$GITHUB_WORKSPACE/dist/horizon/sdk-hook-discovery.txt"
+
       - name: Build WASM package
         run: |
           cd "$RUNNER_TEMP/penguin_backrooms"
@@ -76,5 +85,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: project-null-horizon-26.3
-          path: dist/horizon/penguin_backrooms.hmod
+          path: dist/horizon/
           if-no-files-found: error
