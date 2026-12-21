@@ -7,7 +7,7 @@ use std::{
 };
 
 use mod_api::{
-    self, ClientHost, ClientTickPreEvent, ConfigPath, Hooks, Identifier, Registrar, RegistrationContext,
+    self, ClientHost, ClientTickPreEvent, ConfigPath, Hooks, Registrar, RegistrationContext,
     EntityPart, Goal, GoalContext, GoalFlags, GoalRegistrar,
     WebSocketEvent, WebSocketMessage, WebsocketEventEvent,
 };
