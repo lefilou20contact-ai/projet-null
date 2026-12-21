@@ -2,6 +2,6 @@
   "template": "minecraft:yellow_concrete",
   "properties": {
     "hardness": 1,
-    "sounds": "minecraft:wood"
+    "sounds": "minecraft:oak_planks"
   }
 }
