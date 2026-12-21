@@ -12,6 +12,7 @@ public final class ProjectNull implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(BackroomsWorld::onServerStarted);
+        ProjectNullCommands.register();
         LOGGER.info("PROJECT: NULL initialisé. Le magasin attend son prochain monde...");
     }
 }
