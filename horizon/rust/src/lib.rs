@@ -165,7 +165,7 @@ impl EntityRenderer for PenguinRenderer {
 fn add_block(host:&dyn ServerHost,palette:&mut Vec<BlockState>,indices:&mut HashMap<String,u32>,runs:&mut Vec<BlockRun>,pos:[i32;3],id:&str)->Result<(),String>{
     let index=if let Some(i)=indices.get(id){*i}else{
         let ident=Identifier::parse(id).map_err(|_|format!("Invalid block id: {id}"))?;
-        let state=host.block_state_id(&ident).ok_or_else(||format!("Missing block: {id}"))?;
+        let state=host.block_state_id(id).ok_or_else(||format!("Missing block: {id}"))?;
         let i=palette.len() as u32; palette.push(state); indices.insert(id.to_owned(),i); i
     };
     runs.push(BlockRun{x:pos[0],y:pos[1],z:pos[2],height:1,surface:None,block:index,only:None}); Ok(())
@@ -174,7 +174,7 @@ fn add_block(host:&dyn ServerHost,palette:&mut Vec<BlockState>,indices:&mut Hash
 fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->Result<u64,String>{
     let level=host.level(dimension).ok_or_else(||"Dimension unavailable.".to_owned())?;
     let air_id=Identifier::parse("minecraft:air").map_err(|_|"Invalid air id".to_owned())?;
-    let air=host.block_state_id(&air_id).ok_or_else(||"Air block unavailable.".to_owned())?;
+    let air=host.block_state_id("minecraft:air").ok_or_else(||"Air block unavailable.".to_owned())?;
     for x in -8..=8 { for y in 0..=6 { for z in -6..=60 {
         if level.block_state(&*host,[origin[0]+x,origin[1]+y,origin[2]+z]).is_some_and(|s|s!=air) {
             return Err("Zone occupied: nothing changed. Choose a clear area.".into());
@@ -261,7 +261,7 @@ fn run_console_command(host:&mut dyn ServerHost,source:&CommandSource,invocation
             CommandSource::Player{player,..}=>{
                 let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=host.commands().feedback(Text::literal("Dimension indisponible."));return true;};
                 let Some(p)=player.entity().position(host) else {let _=host.commands().feedback(Text::literal("Position indisponible."));return true;};
-                if spawn_penguin_proxy(host,&dim,[p[0]+3.0,p[1],p[2]+3.0]) { "PROJECT: NULL // pingouin invoqué.".to_owned() } else { "Impossible de créer le proxy.".to_owned() }
+                if spawn_penguin(host,&dim,[p[0]+3.0,p[1],p[2]+3.0]) { "PROJECT: NULL // pingouin invoqué.".to_owned() } else { "Impossible de créer le proxy.".to_owned() }
             },
             _=>"Cette commande doit être lancée par un joueur.".to_owned()
         },
@@ -422,7 +422,7 @@ impl Hooks for ProjectNull {
     fn player_move(&self, host: &mut dyn ServerHost, event: &mut PlayerMoveEvent) -> Flow {
         let Some(level)=host.level(event.dimension) else { return Flow::Continue; };
         let carpet_id=match Identifier::parse("penguin_backrooms:moquette_humide") {
-            Ok(id)=>host.block_state_id(&id),
+            Ok(_)=>host.block_state_id("penguin_backrooms:moquette_humide"),
             Err(_)=>None,
         };
         let Some(carpet)=carpet_id else { return Flow::Continue; };
