@@ -11,7 +11,7 @@ use mod_api::{
     Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent,
     ScreenWidgetClickEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, SoundSource, PlayerMoveEvent, EntityRenderer, EntityRenderState, BlockEntityDrawContext, CubeFace, RegisterEntityRenderersEvent,
+    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, SoundSource, PlayerMoveEvent, EntityRenderer, EntityRenderState, BlockEntityDrawContext, CubeFace, RegisterEntityRenderersEvent, SpawnReason,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -213,7 +213,7 @@ fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->R
     }
     let changed=host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})?;
     // Temporary visual proxy until Horizon exposes a custom penguin entity/model pipeline.
-    let _=spawn_penguin_proxy(host,dimension,[origin[0] as f64+0.5,origin[1] as f64+1.0,origin[2] as f64+11.5]);
+    let _=spawn_penguin(host,dimension,[origin[0] as f64+0.5,origin[1] as f64+1.0,origin[2] as f64+11.5]);
     Ok(changed)
 }
 
@@ -231,7 +231,7 @@ fn run_player_command(host:&mut dyn ServerHost,player:mod_api::PlayerRef,raw:&st
             let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=player.tell(host,Text::literal("Dimension indisponible."));return Flow::Cancel;};
             let Some(p)=player.entity().position(host) else {let _=player.tell(host,Text::literal("Position indisponible."));return Flow::Cancel;};
             let at=[p[0]+3.0,p[1],p[2]+3.0];
-            if spawn_penguin_proxy(host,&dim,at) { "PROTOTYPE // un pingouin de test est apparu. Modèle provisoire : perroquet gris.".to_owned() } else { "Impossible de créer le proxy du pingouin.".to_owned() }
+            if spawn_penguin(host,&dim,at) { "PROJECT: NULL // un pingouin a été invoqué.".to_owned() } else { "Impossible de créer le pingouin.".to_owned() }
         },
         "generate"=>{
             let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=player.tell(host,Text::literal("Dimension indisponible."));return Flow::Cancel;};
@@ -261,7 +261,7 @@ fn run_console_command(host:&mut dyn ServerHost,source:&CommandSource,invocation
             CommandSource::Player{player,..}=>{
                 let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=host.commands().feedback(Text::literal("Dimension indisponible."));return true;};
                 let Some(p)=player.entity().position(host) else {let _=host.commands().feedback(Text::literal("Position indisponible."));return true;};
-                if spawn_penguin_proxy(host,&dim,[p[0]+3.0,p[1],p[2]+3.0]) { "PROTOTYPE // proxy pingouin créé (perroquet gris).".to_owned() } else { "Impossible de créer le proxy.".to_owned() }
+                if spawn_penguin_proxy(host,&dim,[p[0]+3.0,p[1],p[2]+3.0]) { "PROJECT: NULL // pingouin invoqué.".to_owned() } else { "Impossible de créer le proxy.".to_owned() }
             },
             _=>"Cette commande doit être lancée par un joueur.".to_owned()
         },
@@ -280,12 +280,9 @@ fn run_console_command(host:&mut dyn ServerHost,source:&CommandSource,invocation
 }
 
 
-fn spawn_penguin_proxy(host:&mut dyn ServerHost,dimension:&str,pos:[f64;3])->bool{
-    let mut nbt=Compound::new();
-    nbt.insert("CustomName".into(),Tag::String(r#"{"text":"PROJECT: NULL // PINGOUIN","color":"white","italic":true}"#.into()));
-    nbt.insert("Variant".into(),Tag::Int(4));
-    nbt.insert("PersistenceRequired".into(),Tag::Byte(1));
-    host.summon(dimension,"minecraft:parrot",pos,nbt).is_some()
+fn spawn_penguin(host:&mut dyn ServerHost,dimension:&str,pos:[f64;3])->bool {
+    let Some(level)=host.level(dimension) else { return false };
+    level.spawn_mob(host,"penguin_backrooms:penguin",pos,SpawnReason::Command).is_some()
 }
 
 #[mod_api::horizon_mod]
