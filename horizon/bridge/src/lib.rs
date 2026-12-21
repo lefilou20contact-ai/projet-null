@@ -125,7 +125,7 @@ impl ProjectNullBridge {
         let Some(ticket) = ticket else { return };
         let now = Self::timestamp();
         let json = format!(
-            r#"{{"protocol":"project-null/1","type":"event","id":"pn-{now}","timestamp":{now},"payload":{{"event":"{event}","message":"{message}"}}}}"#
+            r#"{{"protocol":"project-null/1","type":"event","id":"pn-{now}-{event}","timestamp":{now},"payload":{{"event":"{event}","message":"{message}"}}}}"#
         );
         Self::send_json(host, ticket, json);
     }
@@ -146,8 +146,10 @@ impl ProjectNullBridge {
             position[2].floor() as i32,
         ];
         let on_carpet = level.block_state(host, floor) == Some(carpet);
-        let was_on_carpet = self.was_on_backrooms_carpet.swap(on_carpet, Ordering::Relaxed);
-        if on_carpet && !was_on_carpet {
+        if !on_carpet {
+            self.was_on_backrooms_carpet.store(false, Ordering::Relaxed);
+        } else if self.connected.load(Ordering::Acquire)
+            && !self.was_on_backrooms_carpet.swap(true, Ordering::Relaxed) {
             self.send_event(host, "level_transition", "Le joueur vient de franchir le seuil du complexe.");
             self.send_event(host, "ambient_shift", "Le signal change à l'intérieur des Backrooms.");
         }
@@ -187,7 +189,7 @@ impl Hooks for ProjectNullBridge {
         match &event.event {
             WebSocketEvent::Open => {
                 *self.socket.lock().unwrap_or_else(|e| e.into_inner()) = Some(event.ticket);
-                self.connected.store(true, Ordering::Release);
+                self.connected.store(false, Ordering::Release);
                 let Some(config) = self.config.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
                 let now = Self::timestamp();
                 let json = format!(
