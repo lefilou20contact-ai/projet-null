@@ -1,14 +1,17 @@
 # PROJECT: NULL Companion (Android)
 
-Android companion app for Minecraft mod events.
+Android native companion for the local PROJECT: NULL protocol.
 
-## Features in version 0.2.0
+## Version 0.3.0 — experimental WebSocket client
 - Android 8.0+ (API 26).
-- Stores one personal ntfy.sh topic locally; only HTTPS on `ntfy.sh` and a simple topic name are accepted.
-- Optional notification polling with WorkManager. Android checks periodically (minimum interval 15 minutes; battery optimizations can delay it).
-- Notifications are opt-in and require the Android notification permission on Android 13+.
-- No file browsing, no device control, no screen overlays, and no background monitoring beyond the scheduled network check.
-- The first polling cycle initializes the last-seen message ID without replaying old notifications.
+- Connects to the desktop companion WebSocket address (ws:// or wss://).
+- Numeric pairing code sent in a project-null/1 hello message.
+- Receives allowed events and can acknowledge them.
+- Manual disconnect and locally saved server address.
+- No access to personal files, system commands or screen capture.
+
+## Current limitations
+The Android client is implemented, but the desktop WebSocket server is not yet present in the repository. Pairing therefore cannot yet complete against the game. ws:// is unencrypted and should only be used on a trusted local network. The final version should prefer TLS or robust session authentication.
 
 ## Build
 GitHub Actions builds a debug APK automatically. No local Android Studio setup is required.
