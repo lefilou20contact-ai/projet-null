@@ -182,7 +182,7 @@ fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->R
     }}}
     let mut palette=Vec::new(); let mut indices=HashMap::new(); let mut runs=Vec::with_capacity(6000);
     for x in -7i32..=7 { for z in -5i32..=5 {
-        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1],origin[2]+z],"penguin_backrooms:moquette_humide")?;
+        add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1],origin[2]+z],"penguin_backrooms:beton_magasin")?;
         add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+x,origin[1]+5,origin[2]+z],"penguin_backrooms:moquette_humide")?;
         for y in 1..=4 { if x.abs()==7 || z.abs()==5 {
             let doorway=x==0 && (z==-5 || z==5) && y<=2;
