@@ -10,11 +10,11 @@ android {
         applicationId = "com.filou.projectnull"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 }
 
 dependencies {
-    implementation("androidx.work:work-runtime:2.10.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
