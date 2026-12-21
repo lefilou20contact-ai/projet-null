@@ -31,7 +31,7 @@ jobs:
 
       - name: Create WASM scaffold
         run: |
-          cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --name "PROJECT: NULL - Backrooms"
+          cargo horizon-mod new "$RUNNER_TEMP/penguin_backrooms" --template wasm --horizon nightly-2026-11-22 --name "PROJECT: NULL - Backrooms"
 
       - name: Copy project files
         run: |
