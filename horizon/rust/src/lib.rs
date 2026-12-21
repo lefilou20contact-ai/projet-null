@@ -15,7 +15,7 @@ impl Hooks for ProjectNull {
         event: &mut PlayerLoggedInEvent<'_>,
     ) {
         let line = format!(
-            "PROJECT: NULL // Bienvenue, {}. Les néons sont déjà allumés.",
+            "PROJECT: NULL // Bienvenue, {}. Signal instable. Les néons sont déjà allumés. Explorez à vos risques et périls.",
             event.name
         );
         if let Some(player) = host.player(event.player) {
