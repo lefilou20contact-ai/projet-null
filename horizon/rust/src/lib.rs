@@ -1,7 +1,7 @@
 //! PROJECT: NULL — Horizon's sandboxed Rust/WASM mod.
 //! All effects remain inside the game and explicitly paired companion clients.
 
-use std::{collections::{HashMap,HashSet}, sync::{Mutex, atomic::{AtomicBool, AtomicU8, Ordering}}};
+use std::{collections::{HashMap,HashSet}, sync::{Arc,Mutex, atomic::{AtomicBool, AtomicU8, Ordering}}};
 use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 
 use mod_api::{
@@ -11,7 +11,7 @@ use mod_api::{
     Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent,
     ScreenWidgetClickEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Compound, Tag, SoundSource, PlayerMoveEvent,
+    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, SoundSource, PlayerMoveEvent, EntityRenderer, EntityRenderState, BlockEntityDrawContext, CubeFace, RegisterEntityRenderersEvent,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -135,6 +135,32 @@ impl ProjectNull {
     }
 }
 
+
+
+struct PenguinRenderer;
+impl EntityRenderer for PenguinRenderer {
+    fn submit(&self, entity: &EntityRenderState, draw: &mut dyn BlockEntityDrawContext) -> Result<(), String> {
+        draw.push();
+        draw.rotate_about([0.0,1.0,0.0], -entity.yaw, [0.0;3]);
+        let black=Some(CubeFace::new("penguin_backrooms:block/papier_peint_sombre"));
+        let white=Some(CubeFace::new("penguin_backrooms:block/dalle_plafond"));
+        let orange=Some(CubeFace::new("penguin_backrooms:block/luminaire"));
+        // Rounded, low-poly penguin silhouette: body, belly, head, flippers, beak and feet.
+        draw.cube([-0.27,0.10,-0.17],[0.27,0.91,0.17],[black;6],0xFFFFFF);
+        draw.cube([-0.19,0.20,-0.185],[0.19,0.79,-0.17],[white;6],0xFFFFFF);
+        draw.cube([-0.21,0.82,-0.16],[0.21,1.18,0.16],[black;6],0xFFFFFF);
+        draw.cube([-0.15,0.88,-0.176],[0.15,1.08,-0.16],[white;6],0xFFFFFF);
+        draw.cube([-0.105,0.99,-0.205],[-0.045,1.05,-0.176],[black;6],0xFFFFFF);
+        draw.cube([0.045,0.99,-0.205],[0.105,1.05,-0.176],[black;6],0xFFFFFF);
+        draw.cube([-0.075,0.93,-0.28],[0.075,1.00,-0.17],[orange;6],0xE98B35);
+        draw.cube([-0.34,0.30,-0.08],[-0.25,0.78,0.12],[black;6],0xFFFFFF);
+        draw.cube([0.25,0.30,-0.08],[0.34,0.78,0.12],[black;6],0xFFFFFF);
+        draw.cube([-0.22,0.02,-0.10],[-0.02,0.12,0.16],[orange;6],0xE98B35);
+        draw.cube([0.02,0.02,-0.10],[0.22,0.12,0.16],[orange;6],0xE98B35);
+        draw.pop();
+        Ok(())
+    }
+}
 
 fn add_block(host:&dyn ServerHost,palette:&mut Vec<BlockState>,indices:&mut HashMap<String,u32>,runs:&mut Vec<BlockRun>,pos:[i32;3],id:&str)->Result<(),String>{
     let index=if let Some(i)=indices.get(id){*i}else{
@@ -281,6 +307,10 @@ impl Hooks for ProjectNull {
         for setting in settings {
             let _ = registrar.register_setting(setting);
         }
+    }
+
+    fn register_entity_renderers(&self, _: &RegistrationContext, event: &mut RegisterEntityRenderersEvent<'_>) {
+        event.renderers.register("penguin_backrooms:penguin".into(), Arc::new(PenguinRenderer));
     }
 
     fn register_commands(&self, _host: &mut dyn ServerHost, event: &mut mod_api::RegisterCommandsEvent<'_>) {
