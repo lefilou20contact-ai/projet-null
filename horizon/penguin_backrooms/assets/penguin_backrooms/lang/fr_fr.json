@@ -14,5 +14,7 @@
   "project_null.setting.zoom_smooth": "Zoom fluide",
   "project_null.setting.zoom_smooth.tooltip": "Anime progressivement le changement de grossissement.",
   "project_null.setting.zoom_sensitivity": "Sensibilité réduite en zoom",
-  "project_null.setting.zoom_sensitivity.tooltip": "Réduit la vitesse de rotation de la caméra pendant le zoom."
+  "project_null.setting.zoom_sensitivity.tooltip": "Réduit la vitesse de rotation de la caméra pendant le zoom.",
+  "entity.penguin_backrooms.penguin": "Le Pingouin",
+  "entity.penguin_backrooms.penguin_spawn_egg": "Œuf d'invocation du Pingouin"
 }
