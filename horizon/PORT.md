@@ -1,28 +1,34 @@
 # PROJECT: NULL — Horizon port
 
-This is an independent Rust/WASM implementation for Horizon. Fabric is a behaviour reference, not source to copy: Horizon has a different runtime and API.
+This is an independent Rust/WASM implementation for Horizon. Fabric is a behaviour reference, not source to copy: Horizon has its own Rust API.
 
 ## Scope
 
 The Horizon edition is intended to reach feature parity with the Fabric edition where the Horizon SDK permits it. The mobile companion and multi-display desktop companion remain mandatory release requirements, not optional extras. They are separate companion applications and must communicate through an authenticated, consent-based protocol.
 
-## Behaviour and port status
+## Port status
 
-| Player-visible behaviour | Evidence / reference | Horizon implementation | Status |
-|---|---|---|---|
-| PROJECT: NULL identity and welcome message on world join | Existing Horizon Rust hook | `player_logged_in` sends a themed welcome | coded; build previously passed |
-| Abandoned store entrance and Backrooms passage | Fabric prototype behaviour | Needs a server-side world/block placement hook or supported structure system | blocked pending SDK hook discovery |
-| Manual generation command | Fabric prototype command `/projectnull generate` | Needs command registration and safe server-side world edits | blocked pending SDK hook discovery |
-| Status/help/ping commands | Fabric prototype commands | Needs command registration | blocked pending SDK hook discovery |
-| Custom blocks and visual assets | Horizon content files | Existing registry/content package; custom artwork still incomplete | partial |
-| Penguin entity and stalking/pursuit behaviour | Required PROJECT: NULL design | Needs entity/AI hooks and entity registration | blocked pending SDK hook discovery |
-| Horror ambience and events | Required PROJECT: NULL design | Needs client audio/render/event hooks | blocked pending SDK hook discovery |
-| Dedicated PROJECT: NULL menu and archive screen | Fabric prototype screens; user wants a distinctive horror menu | Needs supported screen/UI API | blocked pending SDK hook discovery |
-| Zoom key | Fabric prototype | Needs client key mapping and camera/FOV API | blocked pending SDK hook discovery |
-| Desktop companion server | Existing Node.js WebSocket prototype | Must be connected to Horizon game events; no arbitrary host access | partial; protocol server exists, game bridge missing |
-| Multi-display horror companion windows | Mandatory user requirement | Requires a controlled desktop companion UI with explicit display selection | not implemented |
-| Android companion | Mandatory user requirement | Android WebSocket client exists; game server bridge still missing | partial |
-| Browser/PWA fallback and iOS-compatible web experience | Mandatory fallback requirement | PWA client exists; secure WebSocket deployment and real pairing test still needed | partial |
+| Fabric feature / requirement | Horizon route identified | Current Horizon status |
+|---|---|---|
+| Join-world welcome message | `player_logged_in` | Implemented in Rust; earlier Horizon package build passed |
+| Hold-to-zoom on a configurable key | `register`, `client_tick_post`, `zoom`, `mouse_scrolling` | Ported into `horizon/rust/src/lib.rs`; unit tests added; latest CI compile still pending |
+| `/projectnull help`, `status`, `ping`, `generate` | `register_commands`, `registered_player_command`, `ServerHost` | API identified; implementation pending |
+| Abandoned store entrance and Backrooms passage | `ServerHost::edit_blocks`, structure templates and data-driven worldgen | API routes identified; generation logic still to port |
+| Custom blocks and visual assets | Content mod registries, block models, blockstates, item models and language files | Existing Horizon content definitions are present; final custom textures and models are incomplete |
+| Penguin entity and stalking/pursuit behaviour | Entity registration, `EntityPart`, goal/AI APIs, spawn hooks | API route identified; implementation pending |
+| Horror ambience and events | Sound hooks and client audio host methods | API route identified; implementation pending |
+| PROJECT: NULL menu and archive screen | Screen hooks, overlay screen API, draw contexts and key mappings | API route identified; distinctive menu still to implement |
+| Desktop companion server | Existing Node.js WebSocket server with pairing and event whitelist | Protocol prototype and CI tests exist; game bridge missing |
+| Multi-display companion windows | Controlled desktop companion UI with explicit display selection | Not implemented; remains mandatory |
+| Android companion | Existing Android WebSocket client | Client prototype exists; game bridge and real pairing test missing |
+| Browser/PWA and iOS-compatible fallback | Existing PWA WebSocket client | Client prototype exists; secure transport and real pairing test missing |
+
+## Build and verification
+
+- Horizon code is compiled to WebAssembly through GitHub Actions; the current port uses the pinned Horizon SDK.
+- A successful `.hmod` build proves packaging and compilation, not in-game runtime behaviour.
+- The latest zoom port has its own unit tests. Do not mark it complete until the pinned SDK build succeeds.
+- The final menu, generated structure, penguin behaviour, audio, mobile pairing and multi-display windows each need their own tests and an in-game play test.
 
 ## Safety and compatibility boundaries
 
@@ -30,12 +36,12 @@ The Horizon edition is intended to reach feature parity with the Fabric edition 
 - Horror effects stay inside Minecraft and explicitly paired companion clients.
 - Companion pairing is time-limited and single-use; production transport must use authenticated encryption.
 - Multi-display support means user-selected companion windows, not silently taking over displays.
-- Never mark a behaviour done from a successful package build alone. It needs a meaningful test and, for game integration, an in-game play test.
 
-## Next implementation gates
+## Next implementation order
 
-1. Discover exact hooks/types from the pinned Horizon SDK for commands, world edits, client screens/input/render/audio, and entity AI.
-2. Port one small vertical slice at a time, with Rust rule tests and SDK checks.
-3. Connect the Horizon game process to the existing companion protocol using a narrow event bridge.
-4. Implement and test the multi-display desktop UI and Android/PWA pairing.
-5. Play-test the .hmod in an isolated Horizon instance before calling features complete.
+1. Finish and validate the Rust zoom port against the pinned SDK.
+2. Port the four PROJECT: NULL commands and the safe store/Backrooms generation.
+3. Build the distinctive title/menu/archive experience using Horizon's screen and drawing APIs.
+4. Port the penguin entity, stalking logic, sound and scare events.
+5. Connect the game to the desktop WebSocket bridge; implement the multi-display desktop UI and Android/PWA clients.
+6. Run the full feature set in an isolated Horizon instance. No feature is considered finished from a package build alone.
