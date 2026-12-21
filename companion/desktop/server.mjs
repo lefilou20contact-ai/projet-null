@@ -1,7 +1,46 @@
 import { WebSocketServer } from "ws";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import os from "node:os";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 
+const UI_PORT = Number(process.env.UI_PORT || 8766);
+const UI_HOST = "127.0.0.1";
+const UI_ASSETS = new Map([
+  ["/", ["index.html", "text/html; charset=utf-8"]],
+  ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/display.html", ["display.html", "text/html; charset=utf-8"]],
+  ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
+  ["/display.js", ["display.js", "text/javascript; charset=utf-8"]],
+  ["/style.css", ["style.css", "text/css; charset=utf-8"]]
+]);
+const uiServer = createServer(async (req, res) => {
+  const pathname = new URL(req.url || "/", "http://127.0.0.1").pathname;
+  const asset = UI_ASSETS.get(pathname);
+  if (!asset || req.method !== "GET") {
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.end("Not found");
+    return;
+  }
+  try {
+    const body = await readFile(new URL("./ui/" + asset[0], import.meta.url));
+    res.writeHead(200, {
+      "content-type": asset[1],
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "window-management=(self)",
+      "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    });
+    res.end(body);
+  } catch {
+    res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+    res.end("Companion UI unavailable");
+  }
+});
+uiServer.listen(UI_PORT, UI_HOST, () => {
+  console.log(`Desktop control station: http://${UI_HOST}:${UI_PORT}`);
+});
 const PORT = Number(process.env.PORT || 8765);
 const HOST = process.env.HOST || "0.0.0.0";
 const ALLOWED_EVENTS = new Set(["ambient_shift", "penguin_sighting", "pursuit_started", "pursuit_ended", "level_transition", "system_status"]);
@@ -101,7 +140,7 @@ function shutdown() {
     send(client, "revoked", { reason: "Desktop session stopped." });
     client.close(1001, "Session stopped");
   }
-  wss.close(() => process.exit(0));
+  wss.close(() => uiServer.close(() => process.exit(0)));
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
