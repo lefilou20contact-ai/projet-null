@@ -1,7 +1,7 @@
 //! PROJECT: NULL — Horizon's sandboxed Rust/WASM mod.
 //! All effects remain inside the game and explicitly paired companion clients.
 
-use std::{collections::HashMap, sync::{Mutex, atomic::{AtomicBool, AtomicU8, Ordering}}};
+use std::{collections::{HashMap,HashSet}, sync::{Mutex, atomic::{AtomicBool, AtomicU8, Ordering}}};
 use mod_api::client::widgets::{Button, Outcome, WidgetId, Widgets};
 
 use mod_api::{
@@ -11,7 +11,7 @@ use mod_api::{
     Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent,
     ScreenWidgetClickEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Compound, Tag, SoundSource,
+    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Compound, Tag, SoundSource, PlayerMoveEvent,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -102,6 +102,7 @@ struct ProjectNull {
     page: AtomicU8,
     open_menu: AtomicBool,
     menu_action: AtomicU8,
+    scare_seen: Mutex<HashSet<u128>>,
 }
 
 impl ProjectNull {
@@ -388,6 +389,29 @@ impl Hooks for ProjectNull {
     }
     fn screen_char_typed_pre(&self,host:&dyn ClientHost,event:&mut ScreenCharTypedPreEvent<'_>)->Flow {
         let c=event.c; self.menu_input(host,|w|w.char_typed(host,c))
+    }
+
+    /// First entry onto the custom Backrooms carpet triggers a restrained horror cue once per player.
+    fn player_move(&self, host: &mut dyn ServerHost, event: &mut PlayerMoveEvent) -> Flow {
+        let Some(level)=host.level(event.dimension) else { return Flow::Continue; };
+        let carpet_id=match Identifier::parse("penguin_backrooms:moquette_humide") {
+            Ok(id)=>host.block_state_id(&id),
+            Err(_)=>None,
+        };
+        let Some(carpet)=carpet_id else { return Flow::Continue; };
+        let floor_pos=|p:[f64;3]| [p[0].floor() as i32,(p[1].floor() as i32)-1,p[2].floor() as i32];
+        let old=level.block_state(&*host,floor_pos(event.from));
+        let new=level.block_state(&*host,floor_pos(event.to));
+        if new==Some(carpet) && old!=Some(carpet) {
+            let first=self.scare_seen.lock().unwrap_or_else(|e|e.into_inner()).insert(event.player);
+            if first {
+                if let Some(player)=host.player(event.player) {
+                    let _=player.play_sound(host,"minecraft:entity.warden.heartbeat",SoundSource::Players,0.9,0.55);
+                    let _=player.tell(host,Text::literal("PROJECT: NULL // Quelque chose vient de remarquer votre présence."));
+                }
+            }
+        }
+        Flow::Continue
     }
 
     /// The player receives the PROJECT: NULL signal when joining a world.
