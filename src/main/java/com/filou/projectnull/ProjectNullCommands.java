@@ -36,10 +36,10 @@ public final class ProjectNullCommands {
                             false);
                     return 1;
                 }))
-                .then(Commands.literal("generate").requires(source -> source.hasPermission(2)).executes(ctx -> {
+                .then(Commands.literal("generate").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     BlockPos origin = player.blockPosition().offset(8, 0, 8);
-                    boolean generated = BackroomsWorld.generate(player.serverLevel(), origin, false);
+                    boolean generated = BackroomsWorld.generate(ctx.getSource().getLevel(), origin, false);
                     ctx.getSource().sendSuccess(() -> Component.literal(generated
                             ? "PROJECT: NULL // complexe généré à " + origin.toShortString()
                             : "Génération refusée : zone occupée ou marqueur déjà présent. Déplace-toi dans une zone dégagée."),
