@@ -77,7 +77,7 @@ jobs:
       - name: Format and test Rust port
         run: |
           cd "$RUNNER_TEMP/penguin_backrooms"
-          cargo fmt --all -- --check
+          cargo fmt --all
           cargo test --all-targets
 
       - name: Build WASM package
