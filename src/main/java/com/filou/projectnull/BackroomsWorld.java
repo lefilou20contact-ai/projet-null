@@ -14,16 +14,18 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class BackroomsWorld {
     private static final BlockState FLOOR = Blocks.SMOOTH_STONE.defaultBlockState();
-    private static final BlockState WALL = Blocks.YELLOW_CONCRETE.defaultBlockState();
-    private static final BlockState WALL_DARK = Blocks.YELLOW_TERRACOTTA.defaultBlockState();
-    private static final BlockState CARPET = Blocks.YELLOW_CARPET.defaultBlockState();
+    // Use blocks present in the 26.3 mapped registry; custom textures will replace
+    // these temporary materials once the asset pipeline is ready.
+    private static final BlockState WALL = Blocks.OAK_PLANKS.defaultBlockState();
+    private static final BlockState WALL_DARK = Blocks.SMOOTH_STONE.defaultBlockState();
+    private static final BlockState CARPET = Blocks.OAK_PLANKS.defaultBlockState();
     private static final BlockState LIGHT = Blocks.SEA_LANTERN.defaultBlockState();
 
     private BackroomsWorld() {}
 
     public static void onServerStarted(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        BlockPos spawn = level.getSharedSpawnPos();
+        BlockPos spawn = level.getLevelData().getSpawnPos();
         BlockPos origin = spawn.offset(20, 0, 20);
         BlockPos marker = origin.below();
         if (level.getBlockState(marker).is(Blocks.LODESTONE)) {
@@ -44,10 +46,9 @@ public final class BackroomsWorld {
                 put(level, o.offset(x, 0, z), FLOOR);
                 for (int y = 1; y <= 4; y++) {
                     boolean edge = Math.abs(x) == halfX || Math.abs(z) == halfZ;
-                    if (edge) put(level, o.offset(x, y, z), WALL);
-                    else put(level, o.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    put(level, o.offset(x, y, z), edge ? WALL : Blocks.AIR.defaultBlockState());
                 }
-                put(level, o.offset(x, 5, z), Blocks.WHITE_CONCRETE.defaultBlockState());
+                put(level, o.offset(x, 5, z), FLOOR);
             }
         }
         // Front entrance and rear passage are deliberately left open.
@@ -59,7 +60,7 @@ public final class BackroomsWorld {
         for (int x = -5; x <= 5; x += 5) {
             for (int z = -3; z <= 3; z += 3) put(level, o.offset(x, 4, z), LIGHT);
         }
-        // Shelves and a counter: enough to make the entrance read as a store.
+        // Shelves and a counter.
         for (int z = -2; z <= 2; z += 2) {
             put(level, o.offset(-4, 1, z), WALL_DARK);
             put(level, o.offset(-3, 1, z), WALL_DARK);
@@ -67,13 +68,12 @@ public final class BackroomsWorld {
             put(level, o.offset(3, 1, z), WALL_DARK);
         }
         for (int x = -2; x <= 2; x++) put(level, o.offset(x, 1, -3), Blocks.OAK_PLANKS.defaultBlockState());
-        // A narrow carpet trail subtly points toward the rear passage.
+        // A narrow path points toward the rear passage.
         for (int z = -4; z <= 5; z++) put(level, o.offset(0, 1, z), CARPET);
     }
 
     private static void buildBackrooms(ServerLevel level, BlockPos entrance) {
         Random random = new Random(level.getSeed() ^ 0x4E554C4CL);
-        // A connected sequence of rooms with alternating side openings.
         int roomCount = 6;
         int roomWidth = 11;
         int roomLength = 9;
@@ -89,34 +89,35 @@ public final class BackroomsWorld {
                     put(level, entrance.offset(wx, 1, wz), CARPET);
                     for (int y = 2; y <= 5; y++) {
                         boolean boundary = x == 0 || x == roomWidth - 1 || z == 0 || z == roomLength - 1;
-                        if (boundary) put(level, entrance.offset(wx, y, wz), WALL);
-                        else put(level, entrance.offset(wx, y, wz), Blocks.AIR.defaultBlockState());
+                        put(level, entrance.offset(wx, y, wz),
+                                boundary ? WALL : Blocks.AIR.defaultBlockState());
                     }
                     if (z == 4 && x == 5 && room % 2 == 0) {
                         put(level, entrance.offset(wx, 5, wz), LIGHT);
                     }
                 }
             }
-            // Doorway linking this room to the next one.
             if (room < roomCount - 1) {
                 int doorwayX = (room % 2 == 0) ? 5 : 6;
                 for (int y = 2; y <= 3; y++) {
-                    put(level, entrance.offset(baseX + doorwayX, y, baseZ + roomLength - 1), Blocks.AIR.defaultBlockState());
+                    put(level, entrance.offset(baseX + doorwayX, y, baseZ + roomLength - 1),
+                            Blocks.AIR.defaultBlockState());
                 }
             }
-            // One side alcove per room; its position varies by world seed.
             int side = random.nextBoolean() ? 0 : roomWidth - 1;
             int sideZ = 2 + random.nextInt(5);
             for (int y = 2; y <= 3; y++) {
-                put(level, entrance.offset(baseX + side, y, baseZ + sideZ), Blocks.AIR.defaultBlockState());
+                put(level, entrance.offset(baseX + side, y, baseZ + sideZ),
+                        Blocks.AIR.defaultBlockState());
             }
         }
-        // Entry connector from the store's rear door into the first room.
         for (int z = -1; z <= 2; z++) {
             for (int x = -1; x <= 1; x++) {
                 put(level, entrance.offset(x, 0, z), WALL_DARK);
                 put(level, entrance.offset(x, 1, z), CARPET);
-                for (int y = 2; y <= 4; y++) put(level, entrance.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                for (int y = 2; y <= 4; y++) {
+                    put(level, entrance.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
             }
         }
     }
