@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: horizon-bridge-${{ github.ref }}
+  group: horizon-bridge-fast-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
