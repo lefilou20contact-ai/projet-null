@@ -420,6 +420,7 @@ impl Hooks for ProjectNull {
         host: &mut dyn ServerHost,
         event: &mut PlayerLoggedInEvent<'_>,
     ) {
+        self.scare_seen.lock().unwrap_or_else(|e|e.into_inner()).remove(&event.player);
         let line = format!(
             "PROJECT: NULL // Bienvenue, {}. Signal instable. Les néons sont déjà allumés. Explorez à vos risques et périls.",
             event.name
