@@ -1,0 +1,29 @@
+name: PROJECT NULL desktop companion
+on:
+  push:
+    branches: [main]
+    paths: ['companion/desktop/**', '.github/workflows/desktop-companion.yml']
+  pull_request:
+    paths: ['companion/desktop/**', '.github/workflows/desktop-companion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: companion/desktop/package.json
+      - name: Install dependencies
+        working-directory: companion/desktop
+        run: npm install --ignore-scripts
+      - name: Run protocol tests
+        working-directory: companion/desktop
+        run: npm test
+      - name: Check JavaScript syntax
+        working-directory: companion/desktop
+        run: node --check server.mjs
