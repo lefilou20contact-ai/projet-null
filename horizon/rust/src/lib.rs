@@ -11,7 +11,7 @@ use mod_api::{
     Command, CommandSource, CommandInvocation, ScreenWidget, ScreenWidgetsEvent,
     ScreenWidgetClickEvent, InputKeyEvent, KeyAction, ScreenRenderPostEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent,
-    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent,
+    ScreenMouseDraggedPreEvent, ScreenKeyPressedPreEvent, ScreenCharTypedPreEvent, Compound, Tag, SoundSource,
 };
 
 const MOD_ID: &str = "penguin_backrooms";
@@ -183,9 +183,18 @@ fn run_player_command(host:&mut dyn ServerHost,player:mod_api::PlayerRef,raw:&st
     let mut words=raw.split_whitespace(); if words.next()!=Some("projectnull"){return Flow::Continue;}
     let sub=words.next().unwrap_or("help");
     let line=match sub{
-        "help"=>"PROJECT: NULL // /projectnull status | /projectnull ping | /projectnull generate".to_owned(),
+        "help"=>"PROJECT: NULL // /projectnull status | /projectnull ping | /projectnull generate | /projectnull penguin".to_owned(),
         "status"=>"PROJECT: NULL alpha // Horizon 26.3 // génération explicite // compagnon en cours de portage".to_owned(),
-        "ping"=>"PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned(),
+        "ping"=>{
+            let _=player.play_sound(host,"minecraft:entity.warden.heartbeat",SoundSource::Players,0.8,0.65);
+            "PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned()
+        },
+        "penguin"=>{
+            let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=player.tell(host,Text::literal("Dimension indisponible."));return Flow::Cancel;};
+            let Some(p)=player.entity().position(host) else {let _=player.tell(host,Text::literal("Position indisponible."));return Flow::Cancel;};
+            let at=[p[0]+3.0,p[1],p[2]+3.0];
+            if spawn_penguin_proxy(host,&dim,at) { "PROTOTYPE // un pingouin de test est apparu. Modèle provisoire : perroquet gris.".to_owned() } else { "Impossible de créer le proxy du pingouin.".to_owned() }
+        },
         "generate"=>{
             let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=player.tell(host,Text::literal("Dimension indisponible."));return Flow::Cancel;};
             let Some(p)=player.entity().position(host) else {let _=player.tell(host,Text::literal("Position indisponible."));return Flow::Cancel;};
@@ -203,7 +212,21 @@ fn run_console_command(host:&mut dyn ServerHost,source:&CommandSource,invocation
     let line=match sub{
         "help"=>"PROJECT: NULL // /projectnull status | /projectnull ping | /projectnull generate".to_owned(),
         "status"=>"PROJECT: NULL alpha // Horizon 26.3 // génération explicite // compagnon en cours de portage".to_owned(),
-        "ping"=>"PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned(),
+        "ping"=>match source {
+            CommandSource::Player{player,..}=>{
+                let _=player.play_sound(host,"minecraft:entity.warden.heartbeat",SoundSource::Players,0.8,0.65);
+                "PROJECT: NULL // signal reçu. Quelque chose semble répondre dans les murs.".to_owned()
+            },
+            _=>"PROJECT: NULL // signal reçu.".to_owned()
+        },
+        "penguin"=>match source {
+            CommandSource::Player{player,..}=>{
+                let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=host.commands().feedback(Text::literal("Dimension indisponible."));return true;};
+                let Some(p)=player.entity().position(host) else {let _=host.commands().feedback(Text::literal("Position indisponible."));return true;};
+                if spawn_penguin_proxy(host,&dim,[p[0]+3.0,p[1],p[2]+3.0]) { "PROTOTYPE // proxy pingouin créé (perroquet gris).".to_owned() } else { "Impossible de créer le proxy.".to_owned() }
+            },
+            _=>"Cette commande doit être lancée par un joueur.".to_owned()
+        },
         "generate"=>match source{
             CommandSource::Player{player,..}=>{
                 let Some(dim)=player.dimension(host).map(|d|d.to_string()) else {let _=host.commands().feedback(Text::literal("Dimension indisponible."));return true;};
@@ -216,6 +239,15 @@ fn run_console_command(host:&mut dyn ServerHost,source:&CommandSource,invocation
         _=>"Sous-commande inconnue. Utilise /projectnull help.".to_owned()
     };
     let _=host.commands().feedback(Text::literal(line)); true
+}
+
+
+fn spawn_penguin_proxy(host:&mut dyn ServerHost,dimension:&str,pos:[f64;3])->bool{
+    let mut nbt=Compound::new();
+    nbt.insert("CustomName".into(),Tag::String(r#"{"text":"PROJECT: NULL // PINGOUIN","color":"white","italic":true}"#.into()));
+    nbt.insert("Variant".into(),Tag::Int(4));
+    nbt.insert("PersistenceRequired".into(),Tag::Byte(1));
+    host.summon(dimension,"minecraft:parrot",pos,nbt).is_some()
 }
 
 #[mod_api::horizon_mod]
@@ -240,7 +272,7 @@ impl Hooks for ProjectNull {
     }
 
     fn register_commands(&self, _host: &mut dyn ServerHost, event: &mut mod_api::RegisterCommandsEvent<'_>) {
-        for usage in ["projectnull", "projectnull help", "projectnull status", "projectnull ping", "projectnull generate"] {
+        for usage in ["projectnull", "projectnull help", "projectnull status", "projectnull ping", "projectnull generate", "projectnull penguin"] {
             event.commands.push(Command::new(usage));
         }
     }
