@@ -1,36 +1,52 @@
 # PROJECT: NULL — Backrooms
 
-A Minecraft Java 26.3 horror mod project, built with Fabric and GitHub Actions.
+PROJECT: NULL is a Minecraft 26.3 horror project. This repository is the assistant-owned development repository. The separate Mistral repository `penguin-backrooms` is not part of this work and must not be modified.
 
-## Current Fabric foundation
+## Product requirements (release gates)
 
-- Java 25 / Minecraft 26.3 / Fabric Loader 0.19.5.
-- A generated liminal store near the Overworld spawn.
-- A connected first Backrooms corridor-and-room sequence, varied deterministically by world seed.
-- A hidden world marker prevents the structure from being generated again on every restart.
-- GitHub Actions builds a Fabric JAR and uploads it as `project-null-fabric-26.3`.
+These are requirements, not optional ideas:
 
-## Companion editions
+1. **Fabric edition**: a playable Minecraft Java 26.3 mod.
+2. **Horizon edition**: a separately packaged Horizon content/WASM edition, validated against the exact Horizon nightly targeted by the player.
+3. **Procedural liminal location**: an abandoned store generated as an entrance to connected Backrooms spaces; not a pre-made replacement world.
+4. **Penguin entities**: original entities with stalking, pursuit, encounter logic and scare events.
+5. **Original identity and menu**: PROJECT: NULL title/menu, textures, models, sounds, typography, settings and transitions.
+6. **Multi-display experience**: required desktop companion capability. The app must enumerate available displays, open synchronized horror presentation windows on selected displays, recover from display changes, and provide clear controls. This is not a release-optional feature.
+7. **Mobile companion**: required companion experience. Android APK is the native route. If installation is impossible, or on iOS, a mobile web/PWA route must provide the supported companion experience. The player can choose the web route on Android too.
+8. **GitHub Actions**: reproducible build and validation workflows for each deliverable.
 
-- `horizon/`: an early sandboxed Rust/WASM package prototype.
-- `android-companion/`: an optional Android notification companion prototype.
+## Honest current status
 
-These are separate prototypes, not yet feature-equivalent to the Fabric mod.
+| Area | Status |
+|---|---|
+| Fabric | Early source foundation; build/runtime still need verification |
+| Store and Backrooms | Simple spawn-adjacent prototype, not natural world generation |
+| Penguin AI and scare events | Not implemented yet |
+| Custom menu/assets/audio | Not implemented yet |
+| Horizon | Early WASM/content prototype; package build success does not prove in-game compatibility |
+| Desktop multi-display companion | Not implemented yet |
+| Android APK companion | Not implemented yet |
+| Mobile web/PWA | Foundation being added; not yet connected to the game |
+| End-to-end playtest | Not completed |
 
-## Planned development
+No release may be described as complete while a mandatory item above is missing or untested.
 
-1. Penguin entity, stalking behaviour and scare sequences.
-2. More Backrooms levels, procedural room pools, environmental storytelling and rare events.
-3. Original models, textures, sounds, title screen and in-game settings.
-4. Opt-in desktop companion effects, restricted to the game and explicitly selected displays.
-5. Optional Android companion integration; iOS receives an in-game/web companion alternative.
+## Architecture and safety
 
-## Privacy and player control
+- The Minecraft mod owns world state, encounters and game events.
+- The desktop companion is a separate, clearly identified process. Multi-display windows are confined to the app's own windows and selected displays.
+- The mobile companion communicates through an explicit pairing flow and local network session. The PWA is the fallback where native installation is unavailable.
+- No hidden access to personal files, arbitrary file creation, shell execution, desktop locking, input capture, or interference with unrelated applications.
+- All companion connections are visible, revocable and documented.
 
-The mod does not inspect arbitrary personal files, execute programs, or take control of the host device. Any companion feature must be opt-in, explain what it does, and be easy to disable. Desktop effects remain within the game or a clearly labelled companion window; they never lock the desktop or interfere with other applications.
+## Repository layout
 
-## Build
+- `src/main/`: Fabric mod.
+- `horizon/`: Horizon package prototype.
+- `companion/web/`: mobile web/PWA companion foundation.
+- `docs/REQUIREMENTS.md`: detailed requirements and acceptance criteria.
+- `.github/workflows/`: automated builds and source checks.
 
-Push to `main` or run **Build PROJECT NULL Fabric mod** manually in GitHub Actions. The resulting JAR is available in the workflow artifacts.
+## Builds
 
-This is an active development build, not a finished release.
+Use GitHub Actions; local compilation is not required. Each artifact must be tested separately in its target runtime. A successful archive build is not proof of a successful in-game load.
