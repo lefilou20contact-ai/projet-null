@@ -8,7 +8,7 @@ use std::{
 
 use mod_api::{
     self, ClientHost, ClientTickPreEvent, ConfigPath, Hooks, Identifier, Registrar, RegistrationContext,
-    ServerHost, EntityPart, Goal, GoalContext, GoalFlags, GoalRegistrar,
+    EntityPart, Goal, GoalContext, GoalFlags, GoalRegistrar,
     WebSocketEvent, WebSocketMessage, WebsocketEventEvent,
 };
 
@@ -137,8 +137,7 @@ impl ProjectNullBridge {
         }
         let Some(player) = host.local_player() else { return };
         let Some(position) = player.entity().position(host) else { return };
-        let Ok(id) = Identifier::parse("penguin_backrooms:moquette_humide") else { return };
-        let Some(carpet) = host.block_state_id(&id) else { return };
+        let Some(carpet) = host.block_state_id("penguin_backrooms:moquette_humide") else { return };
         let Some(level) = host.level(host.dimension()) else { return };
         let floor = [
             position[0].floor() as i32,
@@ -162,7 +161,7 @@ impl Hooks for ProjectNullBridge {
         registrar.entity_part("penguin_backrooms:penguin", PenguinPart);
     }
 
-    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent<'_>) {
+    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         if !self.config_checked.swap(true, Ordering::AcqRel) {
             let loaded = Self::load_config(host);
             *self.config.lock().unwrap_or_else(|e| e.into_inner()) = loaded;
