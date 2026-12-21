@@ -49,7 +49,7 @@ const gameSecret = randomBytes(24).toString("hex");
 const paired = new Set();
 let game = null;
 let pairingExpires = Date.now() + 120_000;
-let pairingUsed = false;
+const MAX_COMPANIONS = 8;
 
 const wss = new WebSocketServer({ host: HOST, port: PORT, maxPayload: 16 * 1024 });
 const envelope = (type, payload = {}) => JSON.stringify({
@@ -87,8 +87,7 @@ wss.on("connection", (ws) => {
         console.log("Minecraft mod connected.");
         return;
       }
-      if (payload.role !== "game" && !pairingUsed && Date.now() <= pairingExpires && safeEqual(payload.code || "", pairingCode)) {
-        pairingUsed = true;
+      if (payload.role !== "game" && Date.now() <= pairingExpires && paired.size < MAX_COMPANIONS && safeEqual(payload.code || "", pairingCode)) {
         ws.role = "mobile";
         paired.add(ws);
         send(ws, "paired", { role: "mobile" });
@@ -131,7 +130,7 @@ function lanAddresses() {
 console.log("\nPROJECT: NULL — Desktop Companion");
 console.log("Pairing endpoint (same trusted LAN):");
 for (const address of lanAddresses()) console.log(`  ws://${address}:${PORT}`);
-console.log(`Pairing code (valid 2 minutes, one use): ${pairingCode}`);
+console.log(`Pairing code (valid 2 minutes, up to ${MAX_COMPANIONS} companion clients): ${pairingCode}`);
 console.log(`Game secret (keep private; configure only in the local mod): ${gameSecret}`);
 console.log("LAN traffic is not encrypted in this prototype. Stop with Ctrl+C.\n");
 
