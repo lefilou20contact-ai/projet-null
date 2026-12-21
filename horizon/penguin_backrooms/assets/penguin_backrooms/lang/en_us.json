@@ -14,5 +14,7 @@
   "project_null.setting.zoom_smooth": "Smooth zoom",
   "project_null.setting.zoom_smooth.tooltip": "Gradually animates magnification changes.",
   "project_null.setting.zoom_sensitivity": "Reduced zoom sensitivity",
-  "project_null.setting.zoom_sensitivity.tooltip": "Reduces camera turning speed while zoomed."
+  "project_null.setting.zoom_sensitivity.tooltip": "Reduces camera turning speed while zoomed.",
+  "entity.penguin_backrooms.penguin": "The Penguin",
+  "entity.penguin_backrooms.penguin_spawn_egg": "Penguin Spawn Egg"
 }
