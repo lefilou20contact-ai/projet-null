@@ -7,5 +7,12 @@
   "block.penguin_backrooms.beton_magasin": "Béton du magasin abandonné",
   "block.penguin_backrooms.portail_backrooms": "Cadre du portail des Backrooms",
   "item.penguin_backrooms.ticket_backrooms": "Ticket des Backrooms",
-  "item.penguin_backrooms.oeuf_pingouin": "Œuf de pingouin maudit"
+  "item.penguin_backrooms.oeuf_pingouin": "Œuf de pingouin maudit",
+  "key.penguin_backrooms.zoom": "Zoom PROJECT: NULL",
+  "project_null.setting.zoom_level": "Niveau de zoom initial",
+  "project_null.setting.zoom_level.tooltip": "Grossissement appliqué lorsque la touche de zoom est maintenue.",
+  "project_null.setting.zoom_smooth": "Zoom fluide",
+  "project_null.setting.zoom_smooth.tooltip": "Anime progressivement le changement de grossissement.",
+  "project_null.setting.zoom_sensitivity": "Sensibilité réduite en zoom",
+  "project_null.setting.zoom_sensitivity.tooltip": "Réduit la vitesse de rotation de la caméra pendant le zoom."
 }
