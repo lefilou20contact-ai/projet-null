@@ -1,16 +1,24 @@
 # PROJECT: NULL Desktop Companion
 
-This is a required release component, not an optional add-on.
+Required desktop-side LAN relay prototype for the Android and web companion clients.
 
-## Responsibilities
-- Own the local pairing session and event relay.
-- Enumerate connected displays and create synchronized app-owned presentation windows on selected displays.
-- Handle display connect/disconnect and resolution changes without trapping the user.
-- Provide visible connected-device list, session stop and per-device revoke controls.
-- Receive game events from the local Minecraft mod and relay allow-listed presentation events to paired mobile clients.
+## Run locally
+Requires Node.js 20 or newer.
 
-## Current status
-Architecture and protocol are documented in `docs/COMPANION_PROTOCOL.md`. The desktop executable, display enumeration, WebSocket server and end-to-end pairing are not implemented yet. Do not claim multi-display support until runtime tests pass.
+```sh
+cd companion/desktop
+npm install
+npm start
+```
 
-## Safety boundary
-Only app-owned windows are used. No desktop overlay injection, input capture, arbitrary file access, shell execution or interference with other applications.
+The server prints a LAN WebSocket address, a one-use six-digit pairing code (2-minute expiry), and a game secret. Enter the address and pairing code in the mobile client. The Minecraft mod integration must use the game secret and send the allow-listed event messages. Keep the game secret private.
+
+## Protocol roles
+- First authenticated `hello` with `payload.role = "game"` and the session secret attaches the local game client.
+- Mobile `hello` carries the one-use numeric code.
+- Only the game role may publish allow-listed events.
+- Mobile clients receive only presentation events and may acknowledge them.
+- No shell, filesystem, clipboard, keyboard or arbitrary URL commands are supported.
+
+## Prototype limitations
+This is a LAN relay, not yet the graphical desktop companion. It does not enumerate monitors or create synchronized display windows. It uses plain `ws://`, so LAN traffic is unencrypted; use only on a trusted network. The production version must add TLS or an authenticated encrypted transport, pairing UI, device revocation controls, and runtime integration tests.
