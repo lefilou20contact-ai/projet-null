@@ -176,7 +176,10 @@ fn generate_backrooms(host:&mut dyn ServerHost,dimension:&str,origin:[i32;3])->R
         }}
         add_block(host,&mut palette,&mut indices,&mut runs,[origin[0]+shift+5,origin[1]+5,origin[2]+base+4],"minecraft:sea_lantern")?;
     }
-    host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})
+    let changed=host.edit_blocks(dimension,&BlockEdit{palette,filters:Vec::new(),runs})?;
+    // Temporary visual proxy until Horizon exposes a custom penguin entity/model pipeline.
+    let _=spawn_penguin_proxy(host,dimension,[origin[0] as f64+0.5,origin[1] as f64+1.0,origin[2] as f64+11.5]);
+    Ok(changed)
 }
 
 fn run_player_command(host:&mut dyn ServerHost,player:mod_api::PlayerRef,raw:&str)->Flow{
