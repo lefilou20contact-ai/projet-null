@@ -25,7 +25,7 @@ public final class BackroomsWorld {
 
     public static void onServerStarted(MinecraftServer server) {
         ServerLevel level = server.overworld();
-        BlockPos spawn = server.getWorldData().overworldData().getSpawnPos();
+        BlockPos spawn = level.getSharedSpawnPos();
         BlockPos origin = spawn.offset(20, 0, 20);
         if (!generate(level, origin, false)) {
             ProjectNull.LOGGER.info("Le complexe PROJECT: NULL existe déjà ou la zone n'est pas disponible.");
@@ -36,10 +36,10 @@ public final class BackroomsWorld {
     public static boolean generate(ServerLevel level, BlockPos origin, boolean force) {
         BlockPos marker = origin.below();
         if (!force && level.getBlockState(marker).is(Blocks.LODESTONE)) return false;
-        // Refuse to overwrite a populated area: require a clear 15 x 6 x 12 volume.
+        // Refuse to overwrite a populated area: cover the complete store and six-room maze footprint.
         if (!force) {
-            for (int x = -7; x <= 7; x++) for (int y = 0; y <= 5; y++)
-                for (int z = -5; z <= 6; z++) {
+            for (int x = -7; x <= 11; x++) for (int y = 0; y <= 5; y++)
+                for (int z = -5; z <= 55; z++) {
                     BlockState state = level.getBlockState(origin.offset(x, y, z));
                     if (!state.isAir()) return false;
                 }
