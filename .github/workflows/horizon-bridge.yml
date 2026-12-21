@@ -19,8 +19,12 @@ jobs:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Install cargo-binstall
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-binstall
       - name: Install Horizon mod tool
-        run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+        run: cargo binstall --git https://github.com/horizon-rust/horizon cargo-horizon-mod --no-confirm
       - name: Create native Horizon scaffold
         run: cargo horizon-mod new "$RUNNER_TEMP/project_null_bridge" --template native --horizon nightly-2026-12-20
       - name: Add bridge source and explicit WebSocket permission
