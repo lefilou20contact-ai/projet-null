@@ -47,8 +47,12 @@ jobs:
           from pathlib import Path
           ET.parse("android-companion/app/src/main/AndroidManifest.xml")
           assert Path("android-companion/app/src/main/java/com/filou/projectnull/MainActivity.java").is_file()
-          assert Path("android-companion/app/src/main/java/com/filou/projectnull/NtfyPollWorker.java").is_file()
-          print("PASS: Android manifest and companion sources are present.")
+          activity = Path("android-companion/app/src/main/java/com/filou/projectnull/MainActivity.java").read_text()
+          gradle = Path("android-companion/app/build.gradle.kts").read_text()
+          assert "okhttp3:okhttp" in gradle
+          assert "project-null/1" in activity
+          assert not Path("android-companion/app/src/main/java/com/filou/projectnull/NtfyPollWorker.java").exists()
+          print("PASS: Android manifest, WebSocket client and dependencies are present.")
           PY
 
       - name: Validate Horizon project manifests
