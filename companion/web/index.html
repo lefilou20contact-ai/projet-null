@@ -13,13 +13,15 @@
   <main class="terminal">
     <header><p class="eyebrow">PROJECT: NULL // MOBILE NODE</p><h1>CONNEXION<br><span>AU SYSTÈME</span></h1><p class="muted">Canal local — aucun compte cloud requis.</p></header>
     <section class="panel">
+      <label for="endpoint">Adresse WebSocket du compagnon</label>
+      <input id="endpoint" autocomplete="url" placeholder="ws://192.168.1.10:8765">
       <label for="pairing">Code de jumelage</label>
       <div class="pair"><input id="pairing" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000"><button id="connect">CONNECTER</button></div>
-      <p id="status" role="status">En attente d'un code fourni par le jeu.</p>
+      <p id="status" role="status">En attente du compagnon desktop.</p>
     </section>
     <section class="panel"><h2>ÉTAT DU NŒUD</h2><dl><div><dt>Connexion</dt><dd id="connection">HORS LIGNE</dd></div><div><dt>Événement reçu</dt><dd id="event">AUCUN</dd></div></dl></section>
     <section class="panel"><h2>COMMANDES</h2><button class="secondary" id="ack" disabled>ACCUSER RÉCEPTION</button><button class="secondary" id="disconnect" disabled>COUPER LA CONNEXION</button></section>
-    <footer>Prototype compagnon web · Le jumelage réseau réel nécessite le serveur compagnon du jeu.</footer>
+    <footer>Le serveur compagnon doit être actif sur le même réseau. En HTTP local, le navigateur peut bloquer l'accès réseau selon son contexte. La PWA ne garantit pas les notifications en arrière-plan.</footer>
   </main>
   <script src="./app.js"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
