@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: horizon-build-${{ github.ref }}
+  group: horizon-build-fast-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
