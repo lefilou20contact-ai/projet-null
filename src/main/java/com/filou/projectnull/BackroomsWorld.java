@@ -132,7 +132,12 @@ public final class BackroomsWorld {
         }
     }
 
+    /**
+     * Place without neighbour-physics propagation. This structure is decorative
+     * during generation; flag 2 still sends the block update to clients while
+     * avoiding thousands of expensive neighbour notifications.
+     */
     private static void put(ServerLevel level, BlockPos pos, BlockState state) {
-        level.setBlockAndUpdate(pos, state);
+        level.setBlock(pos, state, 2);
     }
 }
