@@ -42,8 +42,11 @@ public final class ProjectNullMenuScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0xFF090B0A);
         graphics.fill(0, 0, this.width, this.height / 2, 0xFF111713);
-        for (int y = 0; y < this.height; y += 4) {
-            graphics.fill(0, y, this.width, y + 1, 0x1600FF80);
+        // Sparse, static scanlines: avoid hundreds of draw calls every frame
+        // on low-memory integrated graphics.
+        for (int i = 1; i <= 12; i++) {
+            int y = this.height * i / 13;
+            graphics.fill(0, y, this.width, y + 1, 0x1000FF80);
         }
         graphics.centeredText(this.font, "PROJECT: NULL", this.width / 2, this.height / 2 - 100, 0xFFE2E8DF);
         graphics.centeredText(this.font, "ARCHIVE // SECTEUR 00", this.width / 2, this.height / 2 - 78, 0xFF7FA68A);
